@@ -1,0 +1,147 @@
+//! Parallel directory size calculation (see ADR 0002).
+//!
+//! The walker never follows reparse points (junctions, symbolic links, cloud placeholders) and
+//! never fails because of a single unreadable entry: access errors are counted instead.
+
+use std::fs::{self, Metadata};
+use std::path::Path;
+use std::time::{Duration, SystemTime};
+
+use rayon::prelude::*;
+use serde::Serialize;
+
+use super::ScanError;
+use crate::cancel::CancelToken;
+
+#[derive(Debug, Clone, Default)]
+pub struct SizeOptions {
+    /// Files modified more recently than this are not counted (they are reported in
+    /// `skipped_recent`). Used by categories with `minAgeHours`.
+    pub min_age: Option<Duration>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SizeResult {
+    pub bytes: u64,
+    pub files: u64,
+    /// Entries that could not be read (access denied, removed during the scan...).
+    pub errors: u64,
+    /// Reparse points found and not followed.
+    pub reparse_points: u64,
+    /// Files skipped because they are newer than `SizeOptions::min_age`.
+    pub skipped_recent: u64,
+}
+
+impl SizeResult {
+    fn merge(self, other: Self) -> Self {
+        Self {
+            bytes: self.bytes + other.bytes,
+            files: self.files + other.files,
+            errors: self.errors + other.errors,
+            reparse_points: self.reparse_points + other.reparse_points,
+            skipped_recent: self.skipped_recent + other.skipped_recent,
+        }
+    }
+}
+
+/// Measures a file or directory tree.
+///
+/// Returns an error if `path` itself cannot be read, is a reparse point, or if the scan is
+/// cancelled. Errors on entries below `path` are counted in [`SizeResult::errors`].
+pub fn dir_size(
+    path: &Path,
+    opts: &SizeOptions,
+    cancel: &CancelToken,
+) -> Result<SizeResult, ScanError> {
+    let meta = fs::symlink_metadata(path).map_err(|source| ScanError::Io {
+        path: path.to_path_buf(),
+        source,
+    })?;
+    if is_reparse_point(&meta) {
+        return Err(ScanError::ReparsePoint(path.to_path_buf()));
+    }
+
+    let cutoff = opts
+        .min_age
+        .and_then(|age| SystemTime::now().checked_sub(age));
+
+    let result = if meta.is_dir() {
+        walk(path, cutoff, cancel)
+    } else {
+        let mut single = SizeResult::default();
+        count_file(&meta, cutoff, &mut single);
+        single
+    };
+
+    if cancel.is_cancelled() {
+        return Err(ScanError::Cancelled);
+    }
+    Ok(result)
+}
+
+fn walk(dir: &Path, cutoff: Option<SystemTime>, cancel: &CancelToken) -> SizeResult {
+    let mut local = SizeResult::default();
+    if cancel.is_cancelled() {
+        return local;
+    }
+
+    let entries = match fs::read_dir(dir) {
+        Ok(entries) => entries,
+        Err(_) => {
+            local.errors += 1;
+            return local;
+        }
+    };
+
+    let mut subdirs = Vec::new();
+    for entry in entries {
+        let Ok(entry) = entry else {
+            local.errors += 1;
+            continue;
+        };
+        // On Windows this reuses the FindNextFileW data: no extra system call.
+        let Ok(meta) = entry.metadata() else {
+            local.errors += 1;
+            continue;
+        };
+        if is_reparse_point(&meta) {
+            local.reparse_points += 1;
+        } else if meta.is_dir() {
+            subdirs.push(entry.path());
+        } else {
+            count_file(&meta, cutoff, &mut local);
+        }
+    }
+
+    subdirs
+        .par_iter()
+        .map(|sub| walk(sub, cutoff, cancel))
+        .reduce(SizeResult::default, SizeResult::merge)
+        .merge(local)
+}
+
+fn count_file(meta: &Metadata, cutoff: Option<SystemTime>, acc: &mut SizeResult) {
+    if let (Some(cutoff), Ok(modified)) = (cutoff, meta.modified()) {
+        if modified > cutoff {
+            acc.skipped_recent += 1;
+            return;
+        }
+    }
+    acc.bytes += meta.len();
+    acc.files += 1;
+}
+
+/// True for junctions, symbolic links and any other reparse point (OneDrive placeholders,
+/// deduplicated files...). Also used by the safety module.
+#[cfg(windows)]
+pub(crate) fn is_reparse_point(meta: &Metadata) -> bool {
+    use std::os::windows::fs::MetadataExt;
+    const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
+    meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0
+}
+
+#[cfg(not(windows))]
+pub(crate) fn is_reparse_point(meta: &Metadata) -> bool {
+    meta.file_type().is_symlink()
+}
