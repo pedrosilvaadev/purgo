@@ -1,6 +1,7 @@
 #![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used))]
 
 pub mod cancel;
+pub mod categories;
 pub mod scanner;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]

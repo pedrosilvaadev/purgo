@@ -1,0 +1,125 @@
+---
+source: tests/categories.rs
+expression: out
+---
+user-temp (Contents)
+  C:\fake\Users\me\AppData\Local\Temp
+windows-temp (Contents)
+  C:\fake\Windows\Temp
+windows-update (Contents)
+  C:\fake\Windows\SoftwareDistribution\Download
+crash-dumps (Contents)
+  C:\fake\Users\me\AppData\Local\CrashDumps
+wer (Contents)
+  C:\fake\Users\me\AppData\Local\Microsoft\Windows\WER
+thumbcache (Files)
+  C:\fake\Users\me\AppData\Local\Microsoft\Windows\Explorer\thumbcache_*.db
+shader-cache (Contents)
+  C:\fake\Users\me\AppData\Local\D3DSCache
+  C:\fake\Users\me\AppData\Local\NVIDIA\DXCache
+  C:\fake\Users\me\AppData\Local\NVIDIA\GLCache
+  C:\fake\Users\me\AppData\Local\AMD\DxCache
+inet-cache (Contents)
+  C:\fake\Users\me\AppData\Local\Microsoft\Windows\INetCache
+recycle-bin (RecycleBin)
+npm (Contents)
+  C:\fake\Users\me\AppData\Local\npm-cache\_cacache
+  C:\fake\Users\me\AppData\Local\npm-cache\_npx
+  C:\fake\Users\me\AppData\Roaming\npm-cache\_cacache
+pnpm (Contents)
+  C:\fake\Users\me\AppData\Local\pnpm\store
+  C:\fake\Users\me\AppData\Local\pnpm-cache
+yarn (Contents)
+  C:\fake\Users\me\AppData\Local\Yarn\Cache
+  C:\fake\Users\me\AppData\Local\Yarn\Berry\cache
+bun (Contents)
+  C:\fake\Users\me\.bun\install\cache
+python (Contents)
+  C:\fake\Users\me\AppData\Local\pip\cache
+  C:\fake\Users\me\AppData\Local\uv\cache
+  C:\fake\Users\me\AppData\Local\pypoetry\Cache
+nuget (Contents)
+  C:\fake\Users\me\.nuget\packages
+gradle (Contents)
+  C:\fake\Users\me\.gradle\caches
+go-cargo (Contents)
+  C:\fake\Users\me\AppData\Local\go-build
+  C:\fake\Users\me\.cargo\registry\cache
+dot-cache (Contents)
+  C:\fake\Users\me\.cache
+docker (Command)
+vscode (Contents)
+  C:\fake\Users\me\AppData\Roaming\Code\Cache
+  C:\fake\Users\me\AppData\Roaming\Code\CachedData
+  C:\fake\Users\me\AppData\Roaming\Code\Code Cache
+  C:\fake\Users\me\AppData\Roaming\Code\GPUCache
+  C:\fake\Users\me\AppData\Roaming\Code\logs
+  C:\fake\Users\me\AppData\Roaming\Code\CachedExtensionVSIXs
+  C:\fake\Users\me\AppData\Roaming\Code\Crashpad\completed
+cursor (Contents)
+  C:\fake\Users\me\AppData\Roaming\Cursor\Cache
+  C:\fake\Users\me\AppData\Roaming\Cursor\CachedData
+  C:\fake\Users\me\AppData\Roaming\Cursor\Code Cache
+  C:\fake\Users\me\AppData\Roaming\Cursor\GPUCache
+  C:\fake\Users\me\AppData\Roaming\Cursor\logs
+  C:\fake\Users\me\AppData\Roaming\Cursor\CachedExtensionVSIXs
+  C:\fake\Users\me\AppData\Roaming\Cursor\Crashpad\completed
+claude (Contents)
+  C:\fake\Users\me\AppData\Roaming\Claude\Cache
+  C:\fake\Users\me\AppData\Roaming\Claude\CachedData
+  C:\fake\Users\me\AppData\Roaming\Claude\Code Cache
+  C:\fake\Users\me\AppData\Roaming\Claude\GPUCache
+  C:\fake\Users\me\AppData\Roaming\Claude\logs
+  C:\fake\Users\me\AppData\Roaming\Claude\CachedExtensionVSIXs
+  C:\fake\Users\me\AppData\Roaming\Claude\Crashpad\completed
+chat-apps (Contents)
+  C:\fake\Users\me\AppData\Roaming\discord\Cache
+  C:\fake\Users\me\AppData\Roaming\discord\CachedData
+  C:\fake\Users\me\AppData\Roaming\discord\Code Cache
+  C:\fake\Users\me\AppData\Roaming\discord\GPUCache
+  C:\fake\Users\me\AppData\Roaming\discord\logs
+  C:\fake\Users\me\AppData\Roaming\discord\CachedExtensionVSIXs
+  C:\fake\Users\me\AppData\Roaming\discord\Crashpad\completed
+  C:\fake\Users\me\AppData\Roaming\Slack\Cache
+  C:\fake\Users\me\AppData\Roaming\Slack\CachedData
+  C:\fake\Users\me\AppData\Roaming\Slack\Code Cache
+  C:\fake\Users\me\AppData\Roaming\Slack\GPUCache
+  C:\fake\Users\me\AppData\Roaming\Slack\logs
+  C:\fake\Users\me\AppData\Roaming\Slack\CachedExtensionVSIXs
+  C:\fake\Users\me\AppData\Roaming\Slack\Crashpad\completed
+  C:\fake\Users\me\AppData\Roaming\Microsoft\Teams\Cache
+  C:\fake\Users\me\AppData\Roaming\Microsoft\Teams\CachedData
+  C:\fake\Users\me\AppData\Roaming\Microsoft\Teams\Code Cache
+  C:\fake\Users\me\AppData\Roaming\Microsoft\Teams\GPUCache
+  C:\fake\Users\me\AppData\Roaming\Microsoft\Teams\logs
+  C:\fake\Users\me\AppData\Roaming\Microsoft\Teams\CachedExtensionVSIXs
+  C:\fake\Users\me\AppData\Roaming\Microsoft\Teams\Crashpad\completed
+chrome (Contents)
+  C:\fake\Users\me\AppData\Local\Google\Chrome\User Data\Default\Cache
+  C:\fake\Users\me\AppData\Local\Google\Chrome\User Data\Profile *\Cache
+  C:\fake\Users\me\AppData\Local\Google\Chrome\User Data\Default\Code Cache
+  C:\fake\Users\me\AppData\Local\Google\Chrome\User Data\Profile *\Code Cache
+  C:\fake\Users\me\AppData\Local\Google\Chrome\User Data\Default\GPUCache
+  C:\fake\Users\me\AppData\Local\Google\Chrome\User Data\Profile *\GPUCache
+  C:\fake\Users\me\AppData\Local\Google\Chrome\User Data\Default\Service Worker\CacheStorage
+  C:\fake\Users\me\AppData\Local\Google\Chrome\User Data\Profile *\Service Worker\CacheStorage
+edge (Contents)
+  C:\fake\Users\me\AppData\Local\Microsoft\Edge\User Data\Default\Cache
+  C:\fake\Users\me\AppData\Local\Microsoft\Edge\User Data\Profile *\Cache
+  C:\fake\Users\me\AppData\Local\Microsoft\Edge\User Data\Default\Code Cache
+  C:\fake\Users\me\AppData\Local\Microsoft\Edge\User Data\Profile *\Code Cache
+  C:\fake\Users\me\AppData\Local\Microsoft\Edge\User Data\Default\GPUCache
+  C:\fake\Users\me\AppData\Local\Microsoft\Edge\User Data\Profile *\GPUCache
+  C:\fake\Users\me\AppData\Local\Microsoft\Edge\User Data\Default\Service Worker\CacheStorage
+  C:\fake\Users\me\AppData\Local\Microsoft\Edge\User Data\Profile *\Service Worker\CacheStorage
+brave (Contents)
+  C:\fake\Users\me\AppData\Local\BraveSoftware\Brave-Browser\User Data\Default\Cache
+  C:\fake\Users\me\AppData\Local\BraveSoftware\Brave-Browser\User Data\Profile *\Cache
+  C:\fake\Users\me\AppData\Local\BraveSoftware\Brave-Browser\User Data\Default\Code Cache
+  C:\fake\Users\me\AppData\Local\BraveSoftware\Brave-Browser\User Data\Profile *\Code Cache
+  C:\fake\Users\me\AppData\Local\BraveSoftware\Brave-Browser\User Data\Default\GPUCache
+  C:\fake\Users\me\AppData\Local\BraveSoftware\Brave-Browser\User Data\Profile *\GPUCache
+  C:\fake\Users\me\AppData\Local\BraveSoftware\Brave-Browser\User Data\Default\Service Worker\CacheStorage
+  C:\fake\Users\me\AppData\Local\BraveSoftware\Brave-Browser\User Data\Profile *\Service Worker\CacheStorage
+firefox (Contents)
+  C:\fake\Users\me\AppData\Local\Mozilla\Firefox\Profiles\*\cache2

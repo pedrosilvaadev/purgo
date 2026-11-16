@@ -1,0 +1,320 @@
+{
+  "version": 1,
+  "categories": [
+    {
+      "id": "user-temp",
+      "group": "system",
+      "nameKey": "category.userTemp.name",
+      "noteKey": "category.userTemp.note",
+      "paths": ["%TEMP%"],
+      "mode": "contents",
+      "defaultChecked": true,
+      "requiresAdmin": false,
+      "minAgeHours": 24,
+      "autoSafe": true
+    },
+    {
+      "id": "windows-temp",
+      "group": "system",
+      "nameKey": "category.windowsTemp.name",
+      "paths": ["%WINDIR%\\Temp"],
+      "mode": "contents",
+      "defaultChecked": true,
+      "requiresAdmin": true,
+      "minAgeHours": 24,
+      "autoSafe": false
+    },
+    {
+      "id": "windows-update",
+      "group": "system",
+      "nameKey": "category.windowsUpdate.name",
+      "noteKey": "category.windowsUpdate.note",
+      "paths": ["%WINDIR%\\SoftwareDistribution\\Download"],
+      "mode": "contents",
+      "defaultChecked": true,
+      "requiresAdmin": true,
+      "stopServices": ["wuauserv"],
+      "autoSafe": false
+    },
+    {
+      "id": "crash-dumps",
+      "group": "system",
+      "nameKey": "category.crashDumps.name",
+      "paths": ["%LOCALAPPDATA%\\CrashDumps"],
+      "mode": "contents",
+      "defaultChecked": true,
+      "requiresAdmin": false,
+      "autoSafe": false
+    },
+    {
+      "id": "wer",
+      "group": "system",
+      "nameKey": "category.wer.name",
+      "paths": ["%LOCALAPPDATA%\\Microsoft\\Windows\\WER"],
+      "mode": "contents",
+      "defaultChecked": true,
+      "requiresAdmin": false,
+      "autoSafe": false
+    },
+    {
+      "id": "thumbcache",
+      "group": "system",
+      "nameKey": "category.thumbcache.name",
+      "noteKey": "category.thumbcache.note",
+      "paths": ["%LOCALAPPDATA%\\Microsoft\\Windows\\Explorer\\thumbcache_*.db"],
+      "mode": "files",
+      "defaultChecked": false,
+      "requiresAdmin": false,
+      "autoSafe": false
+    },
+    {
+      "id": "shader-cache",
+      "group": "system",
+      "nameKey": "category.shaderCache.name",
+      "paths": [
+        "%LOCALAPPDATA%\\D3DSCache",
+        "%LOCALAPPDATA%\\NVIDIA\\DXCache",
+        "%LOCALAPPDATA%\\NVIDIA\\GLCache",
+        "%LOCALAPPDATA%\\AMD\\DxCache"
+      ],
+      "mode": "contents",
+      "defaultChecked": true,
+      "requiresAdmin": false,
+      "autoSafe": true
+    },
+    {
+      "id": "inet-cache",
+      "group": "system",
+      "nameKey": "category.inetCache.name",
+      "paths": ["%LOCALAPPDATA%\\Microsoft\\Windows\\INetCache"],
+      "mode": "contents",
+      "defaultChecked": true,
+      "requiresAdmin": false,
+      "autoSafe": true
+    },
+    {
+      "id": "recycle-bin",
+      "group": "system",
+      "nameKey": "category.recycleBin.name",
+      "mode": "recycleBin",
+      "defaultChecked": false,
+      "requiresAdmin": false,
+      "autoSafe": false
+    },
+    {
+      "id": "npm",
+      "group": "dev",
+      "nameKey": "category.npm.name",
+      "paths": ["%LOCALAPPDATA%\\npm-cache\\{_cacache,_npx}", "%APPDATA%\\npm-cache\\_cacache"],
+      "mode": "contents",
+      "defaultChecked": true,
+      "requiresAdmin": false,
+      "autoSafe": true
+    },
+    {
+      "id": "pnpm",
+      "group": "dev",
+      "nameKey": "category.pnpm.name",
+      "noteKey": "category.pnpm.note",
+      "paths": ["%LOCALAPPDATA%\\pnpm\\store", "%LOCALAPPDATA%\\pnpm-cache"],
+      "mode": "contents",
+      "defaultChecked": true,
+      "requiresAdmin": false,
+      "suggestedCommand": ["pnpm", "store", "prune"],
+      "autoSafe": false
+    },
+    {
+      "id": "yarn",
+      "group": "dev",
+      "nameKey": "category.yarn.name",
+      "paths": ["%LOCALAPPDATA%\\Yarn\\Cache", "%LOCALAPPDATA%\\Yarn\\Berry\\cache"],
+      "mode": "contents",
+      "defaultChecked": true,
+      "requiresAdmin": false,
+      "autoSafe": true
+    },
+    {
+      "id": "bun",
+      "group": "dev",
+      "nameKey": "category.bun.name",
+      "paths": ["%USERPROFILE%\\.bun\\install\\cache"],
+      "mode": "contents",
+      "defaultChecked": true,
+      "requiresAdmin": false,
+      "autoSafe": true
+    },
+    {
+      "id": "python",
+      "group": "dev",
+      "nameKey": "category.python.name",
+      "paths": [
+        "%LOCALAPPDATA%\\pip\\cache",
+        "%LOCALAPPDATA%\\uv\\cache",
+        "%LOCALAPPDATA%\\pypoetry\\Cache"
+      ],
+      "mode": "contents",
+      "defaultChecked": true,
+      "requiresAdmin": false,
+      "autoSafe": true
+    },
+    {
+      "id": "nuget",
+      "group": "dev",
+      "nameKey": "category.nuget.name",
+      "noteKey": "category.reviewFirst.note",
+      "paths": ["%USERPROFILE%\\.nuget\\packages"],
+      "mode": "contents",
+      "defaultChecked": false,
+      "requiresAdmin": false,
+      "autoSafe": false
+    },
+    {
+      "id": "gradle",
+      "group": "dev",
+      "nameKey": "category.gradle.name",
+      "noteKey": "category.reviewFirst.note",
+      "paths": ["%USERPROFILE%\\.gradle\\caches"],
+      "mode": "contents",
+      "defaultChecked": false,
+      "requiresAdmin": false,
+      "autoSafe": false
+    },
+    {
+      "id": "go-cargo",
+      "group": "dev",
+      "nameKey": "category.goCargo.name",
+      "paths": ["%LOCALAPPDATA%\\go-build", "%USERPROFILE%\\.cargo\\registry\\cache"],
+      "mode": "contents",
+      "defaultChecked": true,
+      "requiresAdmin": false,
+      "autoSafe": true
+    },
+    {
+      "id": "dot-cache",
+      "group": "dev",
+      "nameKey": "category.dotCache.name",
+      "noteKey": "category.reviewFirst.note",
+      "paths": ["%USERPROFILE%\\.cache"],
+      "mode": "contents",
+      "defaultChecked": false,
+      "requiresAdmin": false,
+      "autoSafe": false
+    },
+    {
+      "id": "docker",
+      "group": "dev",
+      "nameKey": "category.docker.name",
+      "noteKey": "category.docker.note",
+      "mode": "command",
+      "defaultChecked": false,
+      "requiresAdmin": false,
+      "infoCommand": ["docker", "system", "df"],
+      "command": ["docker", "system", "prune", "--force"],
+      "autoSafe": false
+    },
+    {
+      "id": "vscode",
+      "group": "apps",
+      "nameKey": "category.vscode.name",
+      "paths": [
+        "%APPDATA%\\Code\\{Cache,CachedData,Code Cache,GPUCache,logs,CachedExtensionVSIXs,Crashpad\\completed}"
+      ],
+      "mode": "contents",
+      "defaultChecked": true,
+      "requiresAdmin": false,
+      "processNames": ["Code"],
+      "autoSafe": true
+    },
+    {
+      "id": "cursor",
+      "group": "apps",
+      "nameKey": "category.cursor.name",
+      "paths": [
+        "%APPDATA%\\Cursor\\{Cache,CachedData,Code Cache,GPUCache,logs,CachedExtensionVSIXs,Crashpad\\completed}"
+      ],
+      "mode": "contents",
+      "defaultChecked": true,
+      "requiresAdmin": false,
+      "processNames": ["Cursor"],
+      "autoSafe": true
+    },
+    {
+      "id": "claude",
+      "group": "apps",
+      "nameKey": "category.claude.name",
+      "paths": [
+        "%APPDATA%\\Claude\\{Cache,CachedData,Code Cache,GPUCache,logs,CachedExtensionVSIXs,Crashpad\\completed}"
+      ],
+      "mode": "contents",
+      "defaultChecked": true,
+      "requiresAdmin": false,
+      "processNames": ["Claude"],
+      "autoSafe": true
+    },
+    {
+      "id": "chat-apps",
+      "group": "apps",
+      "nameKey": "category.chatApps.name",
+      "paths": [
+        "%APPDATA%\\discord\\{Cache,CachedData,Code Cache,GPUCache,logs,CachedExtensionVSIXs,Crashpad\\completed}",
+        "%APPDATA%\\Slack\\{Cache,CachedData,Code Cache,GPUCache,logs,CachedExtensionVSIXs,Crashpad\\completed}",
+        "%APPDATA%\\Microsoft\\Teams\\{Cache,CachedData,Code Cache,GPUCache,logs,CachedExtensionVSIXs,Crashpad\\completed}"
+      ],
+      "mode": "contents",
+      "defaultChecked": true,
+      "requiresAdmin": false,
+      "processNames": ["Discord", "slack", "ms-teams", "Teams"],
+      "autoSafe": true
+    },
+    {
+      "id": "chrome",
+      "group": "browsers",
+      "nameKey": "category.chrome.name",
+      "paths": [
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\{Default,Profile *}\\{Cache,Code Cache,GPUCache,Service Worker\\CacheStorage}"
+      ],
+      "mode": "contents",
+      "defaultChecked": true,
+      "requiresAdmin": false,
+      "processNames": ["chrome"],
+      "autoSafe": true
+    },
+    {
+      "id": "edge",
+      "group": "browsers",
+      "nameKey": "category.edge.name",
+      "paths": [
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\{Default,Profile *}\\{Cache,Code Cache,GPUCache,Service Worker\\CacheStorage}"
+      ],
+      "mode": "contents",
+      "defaultChecked": true,
+      "requiresAdmin": false,
+      "processNames": ["msedge"],
+      "autoSafe": true
+    },
+    {
+      "id": "brave",
+      "group": "browsers",
+      "nameKey": "category.brave.name",
+      "paths": [
+        "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\{Default,Profile *}\\{Cache,Code Cache,GPUCache,Service Worker\\CacheStorage}"
+      ],
+      "mode": "contents",
+      "defaultChecked": true,
+      "requiresAdmin": false,
+      "processNames": ["brave"],
+      "autoSafe": true
+    },
+    {
+      "id": "firefox",
+      "group": "browsers",
+      "nameKey": "category.firefox.name",
+      "paths": ["%LOCALAPPDATA%\\Mozilla\\Firefox\\Profiles\\*\\cache2"],
+      "mode": "contents",
+      "defaultChecked": true,
+      "requiresAdmin": false,
+      "processNames": ["firefox"],
+      "autoSafe": true
+    }
+  ]
+}
