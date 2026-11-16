@@ -2,6 +2,7 @@
 
 pub mod cancel;
 pub mod categories;
+pub mod processes;
 pub mod scanner;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
