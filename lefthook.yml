@@ -1,0 +1,14 @@
+pre-commit:
+  parallel: true
+  commands:
+    lint-staged:
+      run: pnpm exec lint-staged
+    cargo-fmt:
+      glob: "src-tauri/**/*.rs"
+      root: "src-tauri/"
+      run: cargo fmt --check
+
+commit-msg:
+  commands:
+    commitlint:
+      run: pnpm exec commitlint --edit {1}

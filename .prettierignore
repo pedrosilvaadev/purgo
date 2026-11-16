@@ -1,0 +1,7 @@
+dist
+coverage
+pnpm-lock.yaml
+src-tauri/target
+src-tauri/gen
+src/lib/bindings.ts
+CHANGELOG.md
