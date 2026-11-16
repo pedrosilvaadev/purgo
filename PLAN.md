@@ -611,12 +611,12 @@ sugerida.
 
 ## Status
 
-| Fase                        | Estado       | Notas |
-| --------------------------- | ------------ | ----- |
-| 1 — Fundação do repositório | Em andamento |       |
-| 2 — Motor de varredura      | Não iniciada |       |
-| 3 — Segurança e limpeza     | Não iniciada |       |
-| 4 — Interface principal     | Não iniciada |       |
-| 5 — Ferramentas avançadas   | Não iniciada |       |
-| 6 — Sistema e conveniência  | Não iniciada |       |
-| 7 — Qualidade e lançamento  | Não iniciada |       |
+| Fase                        | Estado            | Notas                                                                                                                                          |
+| --------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 — Fundação do repositório | Concluída (local) | Passos 1.1–1.5 commitados. CI e release-please ainda não rodaram no GitHub (repositório só local). Protótipo PowerShell ausente: ver ADR 0001. |
+| 2 — Motor de varredura      | Não iniciada      |                                                                                                                                                |
+| 3 — Segurança e limpeza     | Não iniciada      |                                                                                                                                                |
+| 4 — Interface principal     | Não iniciada      |                                                                                                                                                |
+| 5 — Ferramentas avançadas   | Não iniciada      |                                                                                                                                                |
+| 6 — Sistema e conveniência  | Não iniciada      |                                                                                                                                                |
+| 7 — Qualidade e lançamento  | Não iniciada      |                                                                                                                                                |
