@@ -45,9 +45,12 @@ export default tseslint.config(
     },
   },
   {
-    files: ["**/*.js", "*.config.ts"],
+    files: ["**/*.{js,mjs}", "*.config.ts"],
     ...tseslint.configs.disableTypeChecked,
-    languageOptions: { globals: globals.node },
+    languageOptions: {
+      ...tseslint.configs.disableTypeChecked.languageOptions,
+      globals: globals.node,
+    },
   },
   prettier,
 );

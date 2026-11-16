@@ -13,7 +13,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "prepare": "lefthook install"
+    "prepare": "lefthook install",
+    "guard": "node scripts/architecture-guard.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2",
