@@ -1,0 +1,40 @@
+name: New cleaning category
+description: Propose a cache or temporary folder that LimpaWin should clean
+labels: [category]
+body:
+  - type: input
+    id: app
+    attributes:
+      label: App or tool
+      placeholder: e.g. JetBrains Rider
+    validations:
+      required: true
+  - type: textarea
+    id: paths
+    attributes:
+      label: Paths
+      description: Use %USERPROFILE%, %LOCALAPPDATA%, %APPDATA% or %TEMP% instead of your user name.
+      render: text
+    validations:
+      required: true
+  - type: dropdown
+    id: regenerates
+    attributes:
+      label: Does the app rebuild this data by itself after it is deleted?
+      options: ["Yes", "No", "Not sure"]
+    validations:
+      required: true
+  - type: input
+    id: processes
+    attributes:
+      label: Process names that lock these files
+      placeholder: rider64.exe
+  - type: input
+    id: size
+    attributes:
+      label: Typical size on your machine
+  - type: textarea
+    id: sources
+    attributes:
+      label: Sources
+      description: Documentation or discussions confirming the folder is safe to delete.
