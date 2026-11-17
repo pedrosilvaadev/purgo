@@ -5,6 +5,7 @@ pub mod categories;
 pub mod commands;
 pub mod processes;
 pub mod recycle_bin;
+pub mod safety;
 pub mod scanner;
 
 use commands::AppState;
