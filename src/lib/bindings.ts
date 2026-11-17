@@ -14,6 +14,11 @@ export const commands = {
 	scanCategories: (options?: InvokeOptions) => __TAURI_INVOKE<CategoryResult_Serialize[]>("scan_categories", undefined, options),
 	/**  Cancels the running scan, if any. Returns whether a scan was running. */
 	cancelScan: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("cancel_scan", undefined, options),
+	/**
+	 *  Builds a validated clean plan for the selection. Returns a summary and an id; the paths to
+	 *  delete stay in the backend.
+	 */
+	buildCleanPlan: (selection: CleanSelection_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<CleanPlan_Serialize>("build_clean_plan", { selection }, options),
 };
 
 /* Constants */
@@ -76,13 +81,108 @@ export type CleanMode =
 /**  Run an external command (e.g. `docker system prune`) after confirmation. */
 "command";
 
+/**  The plan as sent to the UI. */
+export type CleanPlan = CleanPlan_Serialize | CleanPlan_Deserialize;
+
+/**  The plan as sent to the UI. */
+export type CleanPlan_Deserialize = {
+	id: string,
+	items: PlanItemSummary_Deserialize[],
+	totalBytes: number,
+	/**  `Permanent` if any item is deleted permanently: the UI then requires press-and-hold. */
+	destination: Destination,
+	warnings: PlanWarning_Deserialize[],
+	dryRun: boolean,
+	expiresInSecs: number,
+};
+
+/**  The plan as sent to the UI. */
+export type CleanPlan_Serialize = {
+	id: string,
+	items: PlanItemSummary_Serialize[],
+	totalBytes: number,
+	/**  `Permanent` if any item is deleted permanently: the UI then requires press-and-hold. */
+	destination: Destination,
+	warnings: PlanWarning_Serialize[],
+	dryRun: boolean,
+	expiresInSecs: number,
+};
+
+/**  What the user checked in the UI. */
+export type CleanSelection = CleanSelection_Serialize | CleanSelection_Deserialize;
+
+/**  What the user checked in the UI. */
+export type CleanSelection_Deserialize = {
+	categories?: string[],
+	items?: UserItem[],
+	/**  Delete user-picked files permanently instead of sending them to the Recycle Bin. */
+	permanentUserFiles?: boolean,
+};
+
+/**  What the user checked in the UI. */
+export type CleanSelection_Serialize = {
+	categories: string[],
+	items: UserItem[],
+	/**  Delete user-picked files permanently instead of sending them to the Recycle Bin. */
+	permanentUserFiles: boolean,
+};
+
 /**
  *  Error returned to the frontend. The message is for logs; the UI shows a translated text
  *  chosen from `kind`.
  */
-export type CommandError = { kind: "cancelled" } | { kind: "busy"; message: string } | { kind: "environment"; message: string } | { kind: "internal"; message: string };
+export type CommandError = { kind: "cancelled" } | { kind: "busy"; message: string } | { kind: "environment"; message: string } | { kind: "plan"; message: string } | { kind: "internal"; message: string };
+
+export type Destination = "recycleBin" | "permanent";
 
 export type Group = "system" | "dev" | "apps" | "browsers";
+
+/**  One line of the plan summary shown to the user. */
+export type PlanItemSummary = PlanItemSummary_Serialize | PlanItemSummary_Deserialize;
+
+/**  One line of the plan summary shown to the user. */
+export type PlanItemSummary_Deserialize = {
+	/**  Category id, or `None` for user-picked items. */
+	categoryId?: string | null,
+	nameKey?: string | null,
+	/**  For user-picked items, the path being deleted. */
+	path?: string | null,
+	mode?: CleanMode | null,
+	bytes: number,
+	files: number,
+	destination: Destination,
+	/**  Targets refused by the safety rules. */
+	denied: number,
+};
+
+/**  One line of the plan summary shown to the user. */
+export type PlanItemSummary_Serialize = {
+	/**  Category id, or `None` for user-picked items. */
+	categoryId: string | null,
+	nameKey: string | null,
+	/**  For user-picked items, the path being deleted. */
+	path: string | null,
+	mode: CleanMode | null,
+	bytes: number,
+	files: number,
+	destination: Destination,
+	/**  Targets refused by the safety rules. */
+	denied: number,
+};
+
+export type PlanWarning = PlanWarning_Serialize | PlanWarning_Deserialize;
+
+export type PlanWarning_Deserialize = {
+	code: WarningCode,
+	categoryId?: string | null,
+	detail?: string | null,
+};
+
+export type PlanWarning_Serialize = {
+	code: WarningCode,
+	categoryId: string | null,
+	detail: string | null,
+};
 
 export type ScanDone = {
 	totalBytes: number,
@@ -99,3 +199,23 @@ export type ScanProgress = {
 	done: number,
 	total: number,
 };
+
+/**  A file or folder the user picked on the Large files, Duplicates or node_modules screens. */
+export type UserItem = {
+	path: string,
+	kind: UserItemKind,
+};
+
+export type UserItemKind = "largeFile" | "duplicate" | "nodeModules";
+
+export type WarningCode = 
+/**  The app that owns the category is running: locked files will be skipped. */
+"appRunning" | 
+/**  The category needs administrator rights. */
+"requiresAdmin" | 
+/**  Some paths were refused by the safety rules and will not be touched. */
+"pathsDenied" | 
+/**  The category id is not in the catalog. */
+"unknownCategory" | 
+/**  Nothing to clean was found. */
+"empty";

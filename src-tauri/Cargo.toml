@@ -30,6 +30,7 @@ tauri-specta = { version = "=2.0.0-rc.29", features = ["derive", "typescript"] }
 specta-typescript = "0.0.15"
 windows = { version = "0.62.2", features = ["Win32_Storage_FileSystem", "Win32_System_Com", "Win32_UI_Shell"] }
 trash = "5.2.9"
+uuid = { version = "1.26.1", features = ["v4"] }
 
 # https://v2.tauri.app/concept/size/
 [profile.release]

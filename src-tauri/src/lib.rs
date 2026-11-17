@@ -3,6 +3,7 @@
 pub mod cancel;
 pub mod categories;
 pub mod commands;
+pub mod plan;
 pub mod processes;
 pub mod recycle_bin;
 pub mod safety;
@@ -20,6 +21,7 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
         .commands(tauri_specta::collect_commands![
             commands::scan::scan_categories,
             commands::scan::cancel_scan,
+            commands::clean::build_clean_plan,
         ])
         .typ::<scanner::categories::ScanProgress>()
         .typ::<commands::scan::ScanDone>()
@@ -48,7 +50,7 @@ pub fn run() {
 
     let result = tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .manage(AppState::new(catalog))
+        .manage(AppState::new(catalog, false))
         .invoke_handler(builder.invoke_handler())
         .setup(move |app| {
             builder.mount_events(app);
