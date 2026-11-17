@@ -54,3 +54,56 @@ pub(crate) fn plan_error(err: PlanError) -> CommandError {
         other => CommandError::Plan(other.to_string()),
     }
 }
+
+pub const CLEAN_PROGRESS_EVENT: &str = "clean://progress";
+
+/// Executes a plan previously returned by `build_clean_plan`. Unknown, expired or already
+/// executed plans are refused. Emits `clean://progress` per target.
+#[tauri::command]
+#[specta::specta]
+pub async fn execute_clean_plan(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    plan_id: String,
+) -> Result<crate::cleaner::CleanReport, CommandError> {
+    use tauri::Emitter;
+
+    let plan = state.plans.take(&plan_id).map_err(plan_error)?;
+    let cancel = CancelToken::new();
+    {
+        let mut slot = state
+            .clean_cancel
+            .lock()
+            .map_err(|e| CommandError::Internal(e.to_string()))?;
+        if slot.is_some() {
+            return Err(CommandError::Busy("a cleanup is already running".into()));
+        }
+        *slot = Some(cancel.clone());
+    }
+
+    let emitter = app.clone();
+    let outcome = tauri::async_runtime::spawn_blocking(move || {
+        crate::cleaner::execute_plan(&plan, &crate::cleaner::WindowsOps, &cancel, &|progress| {
+            if let Err(err) = emitter.emit(CLEAN_PROGRESS_EVENT, progress) {
+                eprintln!("failed to emit clean event: {err}");
+            }
+        })
+    })
+    .await;
+
+    if let Ok(mut slot) = state.clean_cancel.lock() {
+        *slot = None;
+    }
+    outcome.map_err(|e| CommandError::Internal(e.to_string()))
+}
+
+/// Cancels the running cleanup, if any. Items already deleted stay deleted.
+#[tauri::command]
+#[specta::specta]
+pub fn cancel_clean(state: State<'_, AppState>) -> Result<bool, CommandError> {
+    let slot = state
+        .clean_cancel
+        .lock()
+        .map_err(|e| CommandError::Internal(e.to_string()))?;
+    Ok(slot.as_ref().map(CancelToken::cancel).is_some())
+}

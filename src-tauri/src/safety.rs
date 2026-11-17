@@ -340,6 +340,181 @@ pub fn move_to_recycle_bin(item: &AuthorizedPath) -> io::Result<()> {
     trash::delete(&item.path).map_err(|e| io::Error::other(e.to_string()))
 }
 
+/// Result of [`delete_tree`].
+#[derive(Debug, Default)]
+pub struct TreeOutcome {
+    pub freed_bytes: u64,
+    pub deleted_files: u64,
+    /// Files kept because the `keep` filter asked for it (too recent, excluded...).
+    pub kept: u64,
+    /// Entries that could not be deleted (locked, access denied...).
+    pub failures: Vec<(PathBuf, io::Error)>,
+}
+
+impl TreeOutcome {
+    fn merge(mut self, other: Self) -> Self {
+        self.freed_bytes += other.freed_bytes;
+        self.deleted_files += other.deleted_files;
+        self.kept += other.kept;
+        self.failures.extend(other.failures);
+        self
+    }
+}
+
+/// Deletes an authorized file or folder entry by entry, so one locked file does not stop the
+/// rest and the freed size is exact.
+///
+/// - Reparse points inside the folder are removed as links and never followed.
+/// - Files for which `keep(path, metadata)` returns true are left in place, and so are the
+///   folders that still contain them. The authorized folder itself is never removed when
+///   `remove_root` is false (the "contents" mode of the catalog).
+/// - Stops early when `cancel` is set.
+pub fn delete_tree(
+    item: &AuthorizedPath,
+    remove_root: bool,
+    keep: &(dyn Fn(&Path, &fs::Metadata) -> bool + Sync),
+    cancel: &crate::cancel::CancelToken,
+) -> TreeOutcome {
+    let mut outcome = TreeOutcome::default();
+    if let Err(err) = recheck(item) {
+        outcome.failures.push((item.path.clone(), err));
+        return outcome;
+    }
+    if !item.is_dir {
+        return match fs::symlink_metadata(&item.path) {
+            Ok(meta) if keep(&item.path, &meta) => TreeOutcome {
+                kept: 1,
+                ..TreeOutcome::default()
+            },
+            Ok(meta) => delete_one_file(&item.path, &meta),
+            Err(err) => TreeOutcome {
+                failures: vec![(item.path.clone(), err)],
+                ..TreeOutcome::default()
+            },
+        };
+    }
+    let outcome = delete_dir_contents(&item.path, keep, cancel);
+    if remove_root && outcome.failures.is_empty() && outcome.kept == 0 && !cancel.is_cancelled() {
+        let mut outcome = outcome;
+        if let Err(err) = fs::remove_dir(&item.path) {
+            outcome.failures.push((item.path.clone(), err));
+        }
+        return outcome;
+    }
+    outcome
+}
+
+fn delete_dir_contents(
+    dir: &Path,
+    keep: &(dyn Fn(&Path, &fs::Metadata) -> bool + Sync),
+    cancel: &crate::cancel::CancelToken,
+) -> TreeOutcome {
+    use rayon::prelude::*;
+
+    let mut outcome = TreeOutcome::default();
+    let entries = match fs::read_dir(dir) {
+        Ok(entries) => entries,
+        Err(err) => {
+            outcome.failures.push((dir.to_path_buf(), err));
+            return outcome;
+        }
+    };
+
+    let mut subdirs = Vec::new();
+    for entry in entries {
+        if cancel.is_cancelled() {
+            return outcome;
+        }
+        let entry = match entry {
+            Ok(entry) => entry,
+            Err(err) => {
+                outcome.failures.push((dir.to_path_buf(), err));
+                continue;
+            }
+        };
+        let path = entry.path();
+        let meta = match entry.metadata() {
+            Ok(meta) => meta,
+            Err(err) => {
+                outcome.failures.push((path, err));
+                continue;
+            }
+        };
+        if keep(&path, &meta) {
+            outcome.kept += 1;
+        } else if is_reparse_point(&meta) {
+            // Remove the link itself. A directory junction or symlink is removed with
+            // remove_dir, which never touches the target.
+            let removed = if is_directory_link(&meta) {
+                fs::remove_dir(&path)
+            } else {
+                fs::remove_file(&path)
+            };
+            if let Err(err) = removed {
+                outcome.failures.push((path, err));
+            }
+        } else if meta.is_dir() {
+            subdirs.push(path);
+        } else {
+            outcome = outcome.merge(delete_one_file(&path, &meta));
+        }
+    }
+
+    let nested = subdirs
+        .par_iter()
+        .map(|sub| {
+            let mut inner = delete_dir_contents(sub, keep, cancel);
+            if inner.failures.is_empty() && inner.kept == 0 && !cancel.is_cancelled() {
+                if let Err(err) = fs::remove_dir(sub) {
+                    inner.failures.push((sub.clone(), err));
+                }
+            }
+            inner
+        })
+        .reduce(TreeOutcome::default, TreeOutcome::merge);
+    outcome.merge(nested)
+}
+
+fn delete_one_file(path: &Path, meta: &fs::Metadata) -> TreeOutcome {
+    let mut result = fs::remove_file(path);
+    if let Err(err) = &result {
+        // Read-only files cannot be deleted on Windows: clear the flag once and retry.
+        if err.kind() == io::ErrorKind::PermissionDenied && meta.permissions().readonly() {
+            let mut perms = meta.permissions();
+            #[allow(clippy::permissions_set_readonly_false)]
+            perms.set_readonly(false);
+            if fs::set_permissions(path, perms).is_ok() {
+                result = fs::remove_file(path);
+            }
+        }
+    }
+    match result {
+        Ok(()) => TreeOutcome {
+            freed_bytes: meta.len(),
+            deleted_files: 1,
+            ..TreeOutcome::default()
+        },
+        Err(err) => TreeOutcome {
+            failures: vec![(path.to_path_buf(), err)],
+            ..TreeOutcome::default()
+        },
+    }
+}
+
+/// Junctions and directory symlinks carry FILE_ATTRIBUTE_DIRECTORY, but std reports them as
+/// symlinks rather than directories. They must be removed with `remove_dir`.
+#[cfg(windows)]
+fn is_directory_link(meta: &fs::Metadata) -> bool {
+    use std::os::windows::fs::MetadataExt;
+    const FILE_ATTRIBUTE_DIRECTORY: u32 = 0x10;
+    meta.file_attributes() & FILE_ATTRIBUTE_DIRECTORY != 0
+}
+
+#[cfg(not(windows))]
+fn is_directory_link(meta: &fs::Metadata) -> bool {
+    meta.is_dir()
+}
+
 /// The item may have been swapped for a reparse point since it was authorized.
 fn recheck(item: &AuthorizedPath) -> io::Result<()> {
     let meta = fs::symlink_metadata(&item.path)?;

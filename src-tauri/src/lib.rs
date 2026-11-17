@@ -2,6 +2,7 @@
 
 pub mod cancel;
 pub mod categories;
+pub mod cleaner;
 pub mod commands;
 pub mod plan;
 pub mod processes;
@@ -22,11 +23,18 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::scan::scan_categories,
             commands::scan::cancel_scan,
             commands::clean::build_clean_plan,
+            commands::clean::execute_clean_plan,
+            commands::clean::cancel_clean,
         ])
         .typ::<scanner::categories::ScanProgress>()
         .typ::<commands::scan::ScanDone>()
+        .typ::<cleaner::CleanProgress>()
         .constant("SCAN_PROGRESS_EVENT", commands::scan::PROGRESS_EVENT)
         .constant("SCAN_DONE_EVENT", commands::scan::DONE_EVENT)
+        .constant(
+            "CLEAN_PROGRESS_EVENT",
+            commands::clean::CLEAN_PROGRESS_EVENT,
+        )
 }
 
 /// TypeScript exporter settings used both at startup (debug) and by the bindings test.

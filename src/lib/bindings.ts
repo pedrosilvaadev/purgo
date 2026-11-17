@@ -19,9 +19,18 @@ export const commands = {
 	 *  delete stay in the backend.
 	 */
 	buildCleanPlan: (selection: CleanSelection_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<CleanPlan_Serialize>("build_clean_plan", { selection }, options),
+	/**
+	 *  Executes a plan previously returned by `build_clean_plan`. Unknown, expired or already
+	 *  executed plans are refused. Emits `clean://progress` per target.
+	 */
+	executeCleanPlan: (planId: string, options?: InvokeOptions) => __TAURI_INVOKE<CleanReport_Serialize>("execute_clean_plan", { planId }, options),
+	/**  Cancels the running cleanup, if any. Items already deleted stay deleted. */
+	cancelClean: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("cancel_clean", undefined, options),
 };
 
 /* Constants */
+export const CLEAN_PROGRESS_EVENT = "clean://progress" as const;
+
 export const SCAN_DONE_EVENT = "scan://done" as const;
 
 export const SCAN_PROGRESS_EVENT = "scan://progress" as const;
@@ -106,6 +115,64 @@ export type CleanPlan_Serialize = {
 	warnings: PlanWarning_Serialize[],
 	dryRun: boolean,
 	expiresInSecs: number,
+};
+
+export type CleanProgress = CleanProgress_Serialize | CleanProgress_Deserialize;
+
+export type CleanProgress_Deserialize = {
+	categoryId?: string | null,
+	done: number,
+	total: number,
+	freedBytes: number,
+};
+
+export type CleanProgress_Serialize = {
+	categoryId: string | null,
+	done: number,
+	total: number,
+	freedBytes: number,
+};
+
+export type CleanReport = CleanReport_Serialize | CleanReport_Deserialize;
+
+export type CleanReport_Deserialize = {
+	planId: string,
+	/**  Bytes deleted permanently, summed item by item (shown to the user). */
+	freedBytes: number,
+	/**  Bytes moved to the Recycle Bin (they still use disk space until it is emptied). */
+	recycledBytes: number,
+	/**
+	 *  Change of free space on the system drive during the cleanup (logged next to
+	 *  `freed_bytes`; other programs writing to the disk make it noisy).
+	 */
+	freeSpaceDelta?: number,
+	deleted: number,
+	skipped: SkipReason_Deserialize[],
+	skippedTotal: number,
+	dryRun: boolean,
+	cancelled: boolean,
+	categories: string[],
+	destination: Destination,
+};
+
+export type CleanReport_Serialize = {
+	planId: string,
+	/**  Bytes deleted permanently, summed item by item (shown to the user). */
+	freedBytes: number,
+	/**  Bytes moved to the Recycle Bin (they still use disk space until it is emptied). */
+	recycledBytes: number,
+	/**
+	 *  Change of free space on the system drive during the cleanup (logged next to
+	 *  `freed_bytes`; other programs writing to the disk make it noisy).
+	 */
+	freeSpaceDelta: number,
+	deleted: number,
+	skipped: SkipReason_Serialize[],
+	skippedTotal: number,
+	dryRun: boolean,
+	cancelled: boolean,
+	categories: string[],
+	destination: Destination,
 };
 
 /**  What the user checked in the UI. */
@@ -198,6 +265,28 @@ export type ScanProgress = {
 	/**  Categories finished so far, including this one. */
 	done: number,
 	total: number,
+};
+
+export type SkipKind = 
+/**  In use by another program. */
+"locked" | "accessDenied" | 
+/**  Could not be moved to the Recycle Bin. */
+"recycleFailed" | "commandFailed" | "cancelled" | "other";
+
+export type SkipReason = SkipReason_Serialize | SkipReason_Deserialize;
+
+export type SkipReason_Deserialize = {
+	categoryId?: string | null,
+	path?: string | null,
+	kind: SkipKind,
+	message: string,
+};
+
+export type SkipReason_Serialize = {
+	categoryId: string | null,
+	path: string | null,
+	kind: SkipKind,
+	message: string,
 };
 
 /**  A file or folder the user picked on the Large files, Duplicates or node_modules screens. */
