@@ -122,6 +122,7 @@ fn skips_files_newer_than_min_age() {
     write_file(&tmp.path().join("fresh.bin"), 500);
     let opts = SizeOptions {
         min_age: Some(Duration::from_secs(24 * 3600)),
+        ..SizeOptions::default()
     };
     let result = dir_size(tmp.path(), &opts, &CancelToken::new()).unwrap();
     assert_eq!(result.bytes, 0);
@@ -136,4 +137,20 @@ fn cancelled_scan_returns_cancelled() {
     cancel.cancel();
     let err = dir_size(tmp.path(), &SizeOptions::default(), &cancel).unwrap_err();
     assert!(matches!(err, ScanError::Cancelled));
+}
+
+#[test]
+fn honours_exclude_patterns_at_any_depth() {
+    let tmp = TempDir::new().unwrap();
+    write_file(&tmp.path().join("keep.bin"), 10);
+    write_file(&tmp.path().join("skip.lock"), 1_000);
+    write_file(&tmp.path().join("sub/Important/data.bin"), 1_000);
+    write_file(&tmp.path().join("sub/other.bin"), 5);
+    let opts = SizeOptions {
+        exclude: vec!["*.lock".into(), "important".into()],
+        ..SizeOptions::default()
+    };
+    let result = dir_size(tmp.path(), &opts, &CancelToken::new()).unwrap();
+    assert_eq!(result.bytes, 15);
+    assert_eq!(result.files, 2);
 }

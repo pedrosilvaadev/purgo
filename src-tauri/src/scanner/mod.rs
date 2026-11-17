@@ -1,5 +1,6 @@
 //! Read-only scanning. Nothing in this module deletes files.
 
+pub mod categories;
 pub mod size;
 
 use std::path::PathBuf;
@@ -14,6 +15,8 @@ pub enum ScanError {
     },
     #[error("{0} is a junction, symbolic link or other reparse point and is not followed")]
     ReparsePoint(PathBuf),
+    #[error("environment: {0}")]
+    Environment(String),
     #[error("scan cancelled")]
     Cancelled,
 }

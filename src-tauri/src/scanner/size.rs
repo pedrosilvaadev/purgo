@@ -12,12 +12,15 @@ use serde::Serialize;
 
 use super::ScanError;
 use crate::cancel::CancelToken;
+use crate::categories::expand::wildcard_match;
 
 #[derive(Debug, Clone, Default)]
 pub struct SizeOptions {
     /// Files modified more recently than this are not counted (they are reported in
     /// `skipped_recent`). Used by categories with `minAgeHours`.
     pub min_age: Option<Duration>,
+    /// File or folder names (`*` wildcards allowed) skipped at any depth.
+    pub exclude: Vec<String>,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
@@ -34,7 +37,7 @@ pub struct SizeResult {
 }
 
 impl SizeResult {
-    fn merge(self, other: Self) -> Self {
+    pub fn merge(self, other: Self) -> Self {
         Self {
             bytes: self.bytes + other.bytes,
             files: self.files + other.files,
@@ -67,7 +70,7 @@ pub fn dir_size(
         .and_then(|age| SystemTime::now().checked_sub(age));
 
     let result = if meta.is_dir() {
-        walk(path, cutoff, cancel)
+        walk(path, cutoff, &opts.exclude, cancel)
     } else {
         let mut single = SizeResult::default();
         count_file(&meta, cutoff, &mut single);
@@ -80,7 +83,12 @@ pub fn dir_size(
     Ok(result)
 }
 
-fn walk(dir: &Path, cutoff: Option<SystemTime>, cancel: &CancelToken) -> SizeResult {
+fn walk(
+    dir: &Path,
+    cutoff: Option<SystemTime>,
+    exclude: &[String],
+    cancel: &CancelToken,
+) -> SizeResult {
     let mut local = SizeResult::default();
     if cancel.is_cancelled() {
         return local;
@@ -100,6 +108,9 @@ fn walk(dir: &Path, cutoff: Option<SystemTime>, cancel: &CancelToken) -> SizeRes
             local.errors += 1;
             continue;
         };
+        if is_excluded(&entry.file_name().to_string_lossy(), exclude) {
+            continue;
+        }
         // On Windows this reuses the FindNextFileW data: no extra system call.
         let Ok(meta) = entry.metadata() else {
             local.errors += 1;
@@ -116,9 +127,13 @@ fn walk(dir: &Path, cutoff: Option<SystemTime>, cancel: &CancelToken) -> SizeRes
 
     subdirs
         .par_iter()
-        .map(|sub| walk(sub, cutoff, cancel))
+        .map(|sub| walk(sub, cutoff, exclude, cancel))
         .reduce(SizeResult::default, SizeResult::merge)
         .merge(local)
+}
+
+fn is_excluded(name: &str, exclude: &[String]) -> bool {
+    exclude.iter().any(|pattern| wildcard_match(pattern, name))
 }
 
 fn count_file(meta: &Metadata, cutoff: Option<SystemTime>, acc: &mut SizeResult) {

@@ -2,7 +2,7 @@
 #![allow(dead_code)]
 
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 pub fn write_file(path: &Path, len: usize) {
@@ -55,4 +55,22 @@ pub fn restore_listing(dir: &Path) {
         .arg(dir)
         .args(["/remove:d", "*S-1-1-0"])
         .output();
+}
+
+/// Every file under `root` with its size, sorted. Used to prove that nothing was deleted.
+pub fn snapshot_tree(root: &Path) -> Vec<(PathBuf, u64)> {
+    let mut out = Vec::new();
+    let mut stack = vec![root.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        for entry in fs::read_dir(&dir).unwrap() {
+            let entry = entry.unwrap();
+            let meta = fs::symlink_metadata(entry.path()).unwrap();
+            if meta.is_dir() && !meta.file_type().is_symlink() {
+                stack.push(entry.path());
+            }
+            out.push((entry.path(), if meta.is_dir() { 0 } else { meta.len() }));
+        }
+    }
+    out.sort();
+    out
 }

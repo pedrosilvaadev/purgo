@@ -10,12 +10,13 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
+use specta::Type;
 
 use expand::{EnvVars, Pattern};
 
 const EMBEDDED_CATALOG: &str = include_str!("catalog.json");
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Type)]
 #[serde(rename_all = "lowercase")]
 pub enum Group {
     System,
@@ -24,7 +25,7 @@ pub enum Group {
     Browsers,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub enum CleanMode {
     /// Delete what is inside each folder, never the folder itself.
@@ -109,7 +110,7 @@ impl Category {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, thiserror::Error)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type, thiserror::Error)]
 #[error("catalog entry {entry}: {message}")]
 pub struct CatalogError {
     /// Category id, or the entry index when the id is unreadable.

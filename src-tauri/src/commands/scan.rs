@@ -1,0 +1,106 @@
+use serde::Serialize;
+use specta::Type;
+use tauri::{AppHandle, Emitter, State};
+
+use super::{AppState, CommandError};
+use crate::cancel::CancelToken;
+use crate::categories::expand::EnvVars;
+use crate::categories::CatalogError;
+use crate::processes::ProcessSnapshot;
+use crate::recycle_bin::SystemRecycleBin;
+use crate::scanner::categories::{self, CategoryResult, ScanProgress};
+use crate::scanner::ScanError;
+
+pub const PROGRESS_EVENT: &str = "scan://progress";
+pub const DONE_EVENT: &str = "scan://done";
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ScanDone {
+    #[specta(type = specta_typescript::Number)]
+    pub total_bytes: u64,
+    pub categories: u32,
+    /// Catalog entries that failed validation and were left out of the scan.
+    pub catalog_errors: Vec<CatalogError>,
+}
+
+/// Scans every category (read-only) and emits `scan://progress` per category and `scan://done`
+/// at the end. Only one scan runs at a time.
+#[tauri::command]
+#[specta::specta]
+pub async fn scan_categories(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Vec<CategoryResult>, CommandError> {
+    let cancel = CancelToken::new();
+    {
+        let mut slot = state
+            .scan_cancel
+            .lock()
+            .map_err(|e| CommandError::Internal(e.to_string()))?;
+        if slot.is_some() {
+            return Err(CommandError::Busy("a scan is already running".into()));
+        }
+        *slot = Some(cancel.clone());
+    }
+
+    let catalog = state.catalog.clone();
+    let emitter = app.clone();
+    let worker_cancel = cancel.clone();
+    let outcome = tauri::async_runtime::spawn_blocking(move || {
+        let env = EnvVars::from_process()
+            .ok_or_else(|| ScanError::Environment("missing profile variables".into()))?;
+        let on_progress = |progress: ScanProgress| {
+            if let Err(err) = emitter.emit(PROGRESS_EVENT, progress) {
+                report_emit_error(&err);
+            }
+        };
+        let processes = ProcessSnapshot::capture();
+        categories::scan_categories(
+            &catalog,
+            &env,
+            &SystemRecycleBin,
+            &processes,
+            &worker_cancel,
+            &on_progress,
+        )
+    })
+    .await;
+
+    if let Ok(mut slot) = state.scan_cancel.lock() {
+        *slot = None;
+    }
+
+    let results = match outcome {
+        Ok(Ok(results)) => results,
+        Ok(Err(ScanError::Cancelled)) => return Err(CommandError::Cancelled),
+        Ok(Err(ScanError::Environment(msg))) => return Err(CommandError::Environment(msg)),
+        Ok(Err(other)) => return Err(CommandError::Internal(other.to_string())),
+        Err(join) => return Err(CommandError::Internal(join.to_string())),
+    };
+
+    let done = ScanDone {
+        total_bytes: results.iter().map(|r| r.bytes).sum(),
+        categories: u32::try_from(results.len()).unwrap_or(u32::MAX),
+        catalog_errors: state.catalog.errors.clone(),
+    };
+    if let Err(err) = app.emit(DONE_EVENT, done) {
+        report_emit_error(&err);
+    }
+    Ok(results)
+}
+
+/// Cancels the running scan, if any. Returns whether a scan was running.
+#[tauri::command]
+#[specta::specta]
+pub fn cancel_scan(state: State<'_, AppState>) -> Result<bool, CommandError> {
+    let slot = state
+        .scan_cancel
+        .lock()
+        .map_err(|e| CommandError::Internal(e.to_string()))?;
+    Ok(slot.as_ref().map(CancelToken::cancel).is_some())
+}
+
+fn report_emit_error(err: &tauri::Error) {
+    eprintln!("failed to emit scan event: {err}");
+}
