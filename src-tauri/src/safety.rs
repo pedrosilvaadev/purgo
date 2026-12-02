@@ -640,40 +640,62 @@ fn check_volume(_path: &Path) -> Result<(), Denied> {
     Ok(())
 }
 
-#[cfg(windows)]
+/// Windows known folders, including their redirected location (e.g. OneDrive).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KnownFolder {
+    Documents,
+    Desktop,
+    Downloads,
+    Pictures,
+    Videos,
+    Music,
+}
+
 fn known_folders() -> Vec<PathBuf> {
+    [
+        KnownFolder::Documents,
+        KnownFolder::Desktop,
+        KnownFolder::Pictures,
+        KnownFolder::Videos,
+        KnownFolder::Music,
+    ]
+    .into_iter()
+    .filter_map(known_folder_path)
+    .collect()
+}
+
+/// Current path of a known folder, canonicalized, or `None` if Windows does not answer.
+#[cfg(windows)]
+pub fn known_folder_path(folder: KnownFolder) -> Option<PathBuf> {
     use windows::core::GUID;
     use windows::Win32::System::Com::CoTaskMemFree;
     use windows::Win32::UI::Shell::{
-        FOLDERID_Desktop, FOLDERID_Documents, FOLDERID_Music, FOLDERID_Pictures, FOLDERID_Videos,
-        SHGetKnownFolderPath, KNOWN_FOLDER_FLAG,
+        FOLDERID_Desktop, FOLDERID_Documents, FOLDERID_Downloads, FOLDERID_Music,
+        FOLDERID_Pictures, FOLDERID_Videos, SHGetKnownFolderPath, KNOWN_FOLDER_FLAG,
     };
 
-    let ids: [&GUID; 5] = [
-        &FOLDERID_Documents,
-        &FOLDERID_Desktop,
-        &FOLDERID_Pictures,
-        &FOLDERID_Videos,
-        &FOLDERID_Music,
-    ];
-    ids.iter()
-        .filter_map(|id| {
-            // SAFETY: `id` points to a valid KNOWNFOLDERID; on success the returned buffer is
-            // a NUL-terminated string that we copy and then free with CoTaskMemFree.
-            unsafe {
-                let raw = SHGetKnownFolderPath(*id, KNOWN_FOLDER_FLAG(0), None).ok()?;
-                let path = raw.to_string().ok();
-                CoTaskMemFree(Some(raw.0 as *const _));
-                path.map(PathBuf::from)
-            }
-        })
-        .map(|p| dunce::canonicalize(&p).unwrap_or(p))
-        .collect()
+    let id: &GUID = match folder {
+        KnownFolder::Documents => &FOLDERID_Documents,
+        KnownFolder::Desktop => &FOLDERID_Desktop,
+        KnownFolder::Downloads => &FOLDERID_Downloads,
+        KnownFolder::Pictures => &FOLDERID_Pictures,
+        KnownFolder::Videos => &FOLDERID_Videos,
+        KnownFolder::Music => &FOLDERID_Music,
+    };
+    // SAFETY: `id` points to a valid KNOWNFOLDERID; on success the returned buffer is a
+    // NUL-terminated string that we copy and then free with CoTaskMemFree.
+    let path = unsafe {
+        let raw = SHGetKnownFolderPath(id, KNOWN_FOLDER_FLAG(0), None).ok()?;
+        let path = raw.to_string().ok();
+        CoTaskMemFree(Some(raw.0 as *const _));
+        path.map(PathBuf::from)
+    }?;
+    Some(dunce::canonicalize(&path).unwrap_or(path))
 }
 
 #[cfg(not(windows))]
-fn known_folders() -> Vec<PathBuf> {
-    Vec::new()
+pub fn known_folder_path(_folder: KnownFolder) -> Option<PathBuf> {
+    None
 }
 
 #[cfg(test)]

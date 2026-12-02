@@ -258,6 +258,25 @@ fn allows_duplicate_inside_onedrive() {
 }
 
 #[test]
+fn allows_duplicates_in_downloads_and_desktop() {
+    let f = Fixture::new();
+    for rel in [r"Downloads\big.iso", r"Desktop\note.txt"] {
+        assert!(
+            f.check(&f.profile(rel), DeleteContext::Duplicate).is_ok(),
+            "{rel}"
+        );
+    }
+}
+
+#[test]
+fn duplicate_context_refuses_folders() {
+    let f = Fixture::new();
+    assert!(f
+        .check(&f.profile(r"Documents\app"), DeleteContext::Duplicate)
+        .is_err());
+}
+
+#[test]
 fn large_file_context_refuses_folders() {
     let f = Fixture::new();
     assert_denied(

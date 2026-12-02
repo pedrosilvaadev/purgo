@@ -1,6 +1,7 @@
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import {
   CLEAN_PROGRESS_EVENT,
+  DUPLICATES_PROGRESS_EVENT,
   LARGE_FILES_PROGRESS_EVENT,
   NODE_MODULES_PROGRESS_EVENT,
   SCAN_DONE_EVENT,
@@ -8,6 +9,7 @@ import {
   commands,
   type CleanProgress_Serialize,
   type CommandError,
+  type DuplicatesProgress,
   type LargeFilesProgress,
   type NodeModulesProgress,
   type ScanDone,
@@ -35,6 +37,7 @@ export interface EventPayloads {
   [CLEAN_PROGRESS_EVENT]: CleanProgress_Serialize;
   [LARGE_FILES_PROGRESS_EVENT]: LargeFilesProgress;
   [NODE_MODULES_PROGRESS_EVENT]: NodeModulesProgress;
+  [DUPLICATES_PROGRESS_EVENT]: DuplicatesProgress;
 }
 
 /** Subscribes to a backend event and passes only its payload. */

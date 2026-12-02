@@ -27,6 +27,7 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::scan::cancel_scan,
             commands::scan::find_large_files,
             commands::scan::find_node_modules,
+            commands::scan::find_duplicates,
             commands::clean::build_clean_plan,
             commands::clean::execute_clean_plan,
             commands::clean::cancel_clean,
@@ -41,6 +42,7 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
         .typ::<commands::scan::ScanDone>()
         .typ::<scanner::large_files::LargeFilesProgress>()
         .typ::<scanner::node_modules::NodeModulesProgress>()
+        .typ::<scanner::duplicates::DuplicatesProgress>()
         .typ::<cleaner::CleanProgress>()
         .constant("SCAN_PROGRESS_EVENT", commands::scan::PROGRESS_EVENT)
         .constant("SCAN_DONE_EVENT", commands::scan::DONE_EVENT)
@@ -51,6 +53,10 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
         .constant(
             "NODE_MODULES_PROGRESS_EVENT",
             commands::scan::NODE_MODULES_PROGRESS_EVENT,
+        )
+        .constant(
+            "DUPLICATES_PROGRESS_EVENT",
+            commands::scan::DUPLICATES_PROGRESS_EVENT,
         )
         .constant(
             "CLEAN_PROGRESS_EVENT",

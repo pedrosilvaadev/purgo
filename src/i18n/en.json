@@ -277,5 +277,21 @@
     "idleDescription": "Searches your user folder. Projects not used in the chosen period come checked.",
     "emptyTitle": "No node_modules folder found",
     "emptyDescription": "Nothing to clean here."
+  },
+  "duplicates": {
+    "scope": "Looks for files of 1 MB or more in Downloads, Documents and Desktop, comparing their content.",
+    "listing": "{{files}} files listed…",
+    "hashing": "Comparing content… {{percent}}%",
+    "summary_one": "{{count}} duplicate group · {{size}} can be freed",
+    "summary_other": "{{count}} duplicate groups · {{size}} can be freed",
+    "copies_one": "{{count}} copy of {{size}}",
+    "copies_other": "{{count}} copies of {{size}}",
+    "oldest": "Oldest (kept)",
+    "more_one": "Show {{count}} more group",
+    "more_other": "Show {{count}} more groups",
+    "idleTitle": "Find repeated files",
+    "idleDescription": "Only files with identical content count. The oldest copy of each group stays, the others go to the Recycle Bin.",
+    "emptyTitle": "No duplicate files",
+    "emptyDescription": "No file of 1 MB or more appears twice."
   }
 }

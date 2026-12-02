@@ -1,3 +1,4 @@
+use std::path::PathBuf;
 use std::time::SystemTime;
 
 use serde::Serialize;
@@ -10,7 +11,9 @@ use crate::categories::expand::EnvVars;
 use crate::categories::CatalogError;
 use crate::processes::ProcessSnapshot;
 use crate::recycle_bin::SystemRecycleBin;
+use crate::safety::{known_folder_path, KnownFolder};
 use crate::scanner::categories::{self, CategoryResult, ScanProgress};
+use crate::scanner::duplicates::{self, DuplicatesProgress, DuplicatesScan};
 use crate::scanner::large_files::{self, LargeFilesProgress, LargeFilesScan};
 use crate::scanner::node_modules::{self, NodeModulesProgress, NodeModulesScan};
 use crate::scanner::ScanError;
@@ -19,6 +22,7 @@ pub const PROGRESS_EVENT: &str = "scan://progress";
 pub const DONE_EVENT: &str = "scan://done";
 pub const LARGE_FILES_PROGRESS_EVENT: &str = "large-files://progress";
 pub const NODE_MODULES_PROGRESS_EVENT: &str = "node-modules://progress";
+pub const DUPLICATES_PROGRESS_EVENT: &str = "duplicates://progress";
 
 #[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -155,6 +159,52 @@ pub async fn find_node_modules(
             &worker_cancel,
             &on_progress,
         )
+    })
+    .await;
+    release_scan_slot(&state);
+
+    match outcome {
+        Ok(Ok(scan)) => Ok(scan),
+        Ok(Err(ScanError::Cancelled)) => Err(CommandError::Cancelled),
+        Ok(Err(other)) => Err(CommandError::Internal(other.to_string())),
+        Err(join) => Err(CommandError::Internal(join.to_string())),
+    }
+}
+
+/// Finds duplicate files (at least 1 MB, same full BLAKE3 hash) in Downloads, Documents and
+/// Desktop (their current, possibly redirected, location) plus `extra_folders`. Read-only.
+/// Emits `duplicates://progress`. Shares the scan slot with the other scans.
+#[tauri::command]
+#[specta::specta]
+pub async fn find_duplicates(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    extra_folders: Vec<PathBuf>,
+) -> Result<DuplicatesScan, CommandError> {
+    let profile = state
+        .env
+        .as_ref()
+        .map(|e| e.user_profile.clone())
+        .ok_or_else(|| CommandError::Environment("missing profile variables".into()))?;
+    let mut roots: Vec<PathBuf> = [
+        (KnownFolder::Downloads, "Downloads"),
+        (KnownFolder::Documents, "Documents"),
+        (KnownFolder::Desktop, "Desktop"),
+    ]
+    .into_iter()
+    .map(|(folder, fallback)| known_folder_path(folder).unwrap_or_else(|| profile.join(fallback)))
+    .collect();
+    roots.extend(extra_folders.into_iter().filter(|p| p.is_absolute()));
+
+    let cancel = claim_scan_slot(&state)?;
+    let worker_cancel = cancel.clone();
+    let outcome = tauri::async_runtime::spawn_blocking(move || {
+        let on_progress = |progress: DuplicatesProgress| {
+            if let Err(err) = app.emit(DUPLICATES_PROGRESS_EVENT, progress) {
+                report_emit_error(&err);
+            }
+        };
+        duplicates::find_duplicates(&roots, &worker_cancel, &on_progress)
     })
     .await;
     release_scan_slot(&state);

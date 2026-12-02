@@ -1,6 +1,7 @@
 //! Read-only scanning. Nothing in this module deletes files.
 
 pub mod categories;
+pub mod duplicates;
 pub mod large_files;
 pub mod node_modules;
 pub mod size;

@@ -9,6 +9,7 @@ import { useApplyTheme } from "../features/theme/useApplyTheme";
 import { CleanDialog } from "../components/CleanDialog";
 import { CategoryList } from "../pages/CategoryList";
 import { ComingSoon } from "../pages/ComingSoon";
+import { Duplicates } from "../pages/Duplicates";
 import { LargeFiles } from "../pages/LargeFiles";
 import { NodeModules } from "../pages/NodeModules";
 import { Settings } from "../pages/Settings";
@@ -28,6 +29,8 @@ function Page({ channel }: { channel: ChannelId }) {
       return <LargeFiles />;
     case "nodeModules":
       return <NodeModules />;
+    case "duplicates":
+      return <Duplicates />;
     case "settings":
       return <Settings />;
     default:

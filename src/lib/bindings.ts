@@ -27,6 +27,12 @@ export const commands = {
 	 */
 	findNodeModules: (minAgeDays: number, options?: InvokeOptions) => __TAURI_INVOKE<NodeModulesScan_Serialize>("find_node_modules", { minAgeDays }, options),
 	/**
+	 *  Finds duplicate files (at least 1 MB, same full BLAKE3 hash) in Downloads, Documents and
+	 *  Desktop (their current, possibly redirected, location) plus `extra_folders`. Read-only.
+	 *  Emits `duplicates://progress`. Shares the scan slot with the other scans.
+	 */
+	findDuplicates: (extraFolders: string[], options?: InvokeOptions) => __TAURI_INVOKE<DuplicatesScan_Serialize>("find_duplicates", { extraFolders }, options),
+	/**
 	 *  Builds a validated clean plan for the selection. Returns a summary and an id; the paths to
 	 *  delete stay in the backend.
 	 */
@@ -60,6 +66,8 @@ export const commands = {
 
 /* Constants */
 export const CLEAN_PROGRESS_EVENT = "clean://progress" as const;
+
+export const DUPLICATES_PROGRESS_EVENT = "duplicates://progress" as const;
 
 export const LARGE_FILES_PROGRESS_EVENT = "large-files://progress" as const;
 
@@ -248,6 +256,67 @@ export type DryRunState = {
 	enabled: boolean,
 	/**  Started with `--dry-run`: the mode stays on until the app is restarted without it. */
 	forcedByCli: boolean,
+};
+
+export type DuplicateFile = DuplicateFile_Serialize | DuplicateFile_Deserialize;
+
+export type DuplicateFile_Deserialize = {
+	path: string,
+	/**  Last write, in milliseconds since the Unix epoch. */
+	modifiedMs?: number | null,
+};
+
+export type DuplicateFile_Serialize = {
+	path: string,
+	/**  Last write, in milliseconds since the Unix epoch. */
+	modifiedMs: number | null,
+};
+
+export type DuplicateGroup = DuplicateGroup_Serialize | DuplicateGroup_Deserialize;
+
+export type DuplicateGroup_Deserialize = {
+	/**  BLAKE3 of the content, hex. */
+	hash: string,
+	/**  Size of each copy. */
+	bytes: number,
+	/**  Oldest first: the first one is the copy kept by default. */
+	files: DuplicateFile_Deserialize[],
+};
+
+export type DuplicateGroup_Serialize = {
+	/**  BLAKE3 of the content, hex. */
+	hash: string,
+	/**  Size of each copy. */
+	bytes: number,
+	/**  Oldest first: the first one is the copy kept by default. */
+	files: DuplicateFile_Serialize[],
+};
+
+export type DuplicatesPhase = "listing" | "hashing";
+
+export type DuplicatesProgress = {
+	phase: DuplicatesPhase,
+	done: number,
+	/**  Files to hash (0 while listing). */
+	total: number,
+};
+
+export type DuplicatesScan = DuplicatesScan_Serialize | DuplicatesScan_Deserialize;
+
+export type DuplicatesScan_Deserialize = {
+	/**  Largest waste first. */
+	groups: DuplicateGroup_Deserialize[],
+	scannedFiles: number,
+	/**  Entries that could not be read. */
+	errors: number,
+};
+
+export type DuplicatesScan_Serialize = {
+	/**  Largest waste first. */
+	groups: DuplicateGroup_Serialize[],
+	scannedFiles: number,
+	/**  Entries that could not be read. */
+	errors: number,
 };
 
 export type Group = "system" | "dev" | "apps" | "browsers";

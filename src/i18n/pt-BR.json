@@ -277,5 +277,21 @@
     "idleDescription": "Procura na sua pasta de usuário. Projetos sem uso no período escolhido vêm marcados.",
     "emptyTitle": "Nenhuma pasta node_modules encontrada",
     "emptyDescription": "Nada para limpar aqui."
+  },
+  "duplicates": {
+    "scope": "Procura arquivos de 1 MB ou mais em Downloads, Documentos e Área de Trabalho, comparando o conteúdo.",
+    "listing": "{{files}} arquivos listados…",
+    "hashing": "Comparando conteúdo… {{percent}}%",
+    "summary_one": "{{count}} grupo de duplicados · {{size}} podem ser liberados",
+    "summary_other": "{{count}} grupos de duplicados · {{size}} podem ser liberados",
+    "copies_one": "{{count}} cópia de {{size}}",
+    "copies_other": "{{count}} cópias de {{size}}",
+    "oldest": "Mais antiga (mantida)",
+    "more_one": "Mostrar mais {{count}} grupo",
+    "more_other": "Mostrar mais {{count}} grupos",
+    "idleTitle": "Encontre arquivos repetidos",
+    "idleDescription": "Só arquivos com conteúdo idêntico entram. A cópia mais antiga de cada grupo fica, e as outras vão para a Lixeira.",
+    "emptyTitle": "Nenhum arquivo duplicado",
+    "emptyDescription": "Nenhum arquivo de 1 MB ou mais aparece repetido."
   }
 }
