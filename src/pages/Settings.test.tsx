@@ -24,6 +24,8 @@ const DEFAULTS: Settings = {
   dryRun: false,
   verboseLog: false,
   checkUpdates: true,
+  scheduledScan: "off",
+  autoClean: false,
 };
 
 let saved: Settings[] = [];
@@ -90,6 +92,18 @@ describe("settings", () => {
     const list = await screen.findByRole("list", { name: "Extra folders for duplicates" });
     await userEvent.click(within(list).getByRole("button", { name: "Remove E:\\Backup" }));
     expect(saved.at(-1)?.duplicateFolders).toEqual(["D:\\Fotos"]);
+  });
+
+  it("allows auto clean only with a scheduled scan", async () => {
+    renderWithProviders(<Shell />);
+    const autoClean = await screen.findByRole("checkbox", { name: "Auto clean" });
+    expect(autoClean).toBeDisabled();
+
+    await userEvent.selectOptions(screen.getByLabelText("Scheduled scan"), "weekly");
+    expect(saved.at(-1)?.scheduledScan).toBe("weekly");
+    expect(await screen.findByRole("checkbox", { name: "Auto clean" })).toBeEnabled();
+    await userEvent.click(screen.getByRole("checkbox", { name: "Auto clean" }));
+    expect(saved.at(-1)).toMatchObject({ scheduledScan: "weekly", autoClean: true });
   });
 
   it("restores defaults only after confirming", async () => {

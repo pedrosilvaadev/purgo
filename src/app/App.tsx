@@ -17,6 +17,7 @@ import { Settings } from "../pages/Settings";
 import { SpaceLens } from "../pages/SpaceLens";
 import { SmartScan } from "../pages/SmartScan";
 import { Startup } from "../pages/Startup";
+import { Background } from "../features/schedule/Background";
 import { useSettingsSync } from "../features/settings/hooks";
 import { Providers } from "./providers";
 
@@ -78,6 +79,7 @@ export function Shell() {
 export function App() {
   return (
     <Providers>
+      <Background />
       <Shell />
     </Providers>
   );

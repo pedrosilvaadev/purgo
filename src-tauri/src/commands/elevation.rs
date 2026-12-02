@@ -43,3 +43,22 @@ pub fn relaunch_as_admin(app: AppHandle, state: State<'_, AppState>) -> Result<(
         Err(e) => Err(CommandError::Internal(e.to_string())),
     }
 }
+
+/// Quits the app (tray menu "Quit"). Refused while a cleanup runs, like relaunching.
+#[tauri::command]
+#[specta::specta]
+pub fn quit_app(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, super::AppState>,
+) -> Result<(), super::CommandError> {
+    let cleaning = state
+        .clean_cancel
+        .lock()
+        .map(|c| c.is_some())
+        .unwrap_or(false);
+    if cleaning {
+        return Err(super::CommandError::Busy("a cleanup is running".into()));
+    }
+    app.exit(0);
+    Ok(())
+}

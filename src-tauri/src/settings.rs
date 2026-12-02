@@ -31,6 +31,16 @@ pub enum Theme {
     Dark,
 }
 
+/// How often the tray runs a background scan that only notifies (step 6.2).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum ScanSchedule {
+    #[default]
+    Off,
+    Weekly,
+    Monthly,
+}
+
 /// Scan sizes offered in the UI, in MB.
 pub const LARGE_FILE_SIZES_MB: [u32; 5] = [100, 300, 500, 1024, 5120];
 /// Ages offered for node_modules, in days.
@@ -55,6 +65,11 @@ pub struct Settings {
     pub verbose_log: bool,
     /// Look for a new version at startup (step 6.4).
     pub check_updates: bool,
+    /// Background scan while LimpaWin runs in the tray. Off by default.
+    pub scheduled_scan: ScanSchedule,
+    /// After a scheduled scan, clean the categories marked `autoSafe`. Off by default, and only
+    /// used while `scheduled_scan` is on.
+    pub auto_clean: bool,
 }
 
 impl Default for Settings {
@@ -68,6 +83,8 @@ impl Default for Settings {
             dry_run: false,
             verbose_log: false,
             check_updates: true,
+            scheduled_scan: ScanSchedule::Off,
+            auto_clean: false,
         }
     }
 }
@@ -93,6 +110,10 @@ impl Settings {
             }
         }
         self.duplicate_folders = folders;
+        // Auto clean only exists together with a schedule.
+        if self.scheduled_scan == ScanSchedule::Off {
+            self.auto_clean = false;
+        }
         self
     }
 }

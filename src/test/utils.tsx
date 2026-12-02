@@ -42,6 +42,8 @@ function currentSettings(): unknown {
     dryRun: false,
     verboseLog: false,
     checkUpdates: true,
+    scheduledScan: "off",
+    autoClean: false,
   };
 }
 

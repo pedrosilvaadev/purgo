@@ -357,5 +357,24 @@
       "folderCommon": "Startup folder (all users)",
       "task": "Scheduled tasks at sign-in"
     }
+  },
+  "tray": {
+    "open": "Open LimpaWin",
+    "scan": "Scan now",
+    "quit": "Quit"
+  },
+  "schedule": {
+    "found": "You can free {{size}}",
+    "foundBody": "The scheduled scan finished. Open LimpaWin to review before cleaning.",
+    "cleaned": "Auto clean freed {{size}}",
+    "cleanedDryRun": "Auto clean (simulation): {{size}}",
+    "cleanedBody": "Only caches that apps rebuild. See the history for details.",
+    "label": "Scheduled scan",
+    "off": "Off",
+    "weekly": "Weekly",
+    "monthly": "Monthly",
+    "help": "Runs only while LimpaWin is open or in the tray: closing the window keeps it in the tray. It only tells you how much can be freed.",
+    "autoClean": "Auto clean",
+    "autoCleanHelp": "After the scheduled scan, cleans only caches that apps rebuild. Follows simulation mode and is recorded in the history."
   }
 }

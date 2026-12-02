@@ -14,9 +14,11 @@ import {
 import { useThemeStore, type ThemeMode } from "../features/theme/store";
 import { LANGUAGES, useLanguageStore, useLocale, type LanguagePreference } from "../i18n";
 import { formatSize } from "../lib/format";
+import type { ScanSchedule } from "../lib/bindings";
 import { commands, queryKeys } from "../lib/tauri";
 
 const THEMES: readonly ThemeMode[] = ["auto", "light", "dark"];
+const SCHEDULES: readonly ScanSchedule[] = ["off", "weekly", "monthly"];
 const MB = 1024 * 1024;
 
 type Save = (change: Partial<SettingsData>) => void;
@@ -301,6 +303,33 @@ export function Settings() {
                 }}
               />
               <DuplicateFolders folders={data.duplicateFolders} save={save} />
+            </div>
+          </Card>
+          <Card title={t("schedule.label")}>
+            <div className="flex flex-col gap-6">
+              <div className="flex flex-col gap-1">
+                <Select
+                  label={t("schedule.label")}
+                  value={data.scheduledScan}
+                  options={SCHEDULES}
+                  format={(s) => t(`schedule.${s}`)}
+                  onChange={(scheduledScan) => {
+                    save({ scheduledScan });
+                  }}
+                />
+                <p className="text-muted">{t("schedule.help")}</p>
+              </div>
+              <div className="flex flex-col gap-1">
+                <Checkbox
+                  checked={data.autoClean}
+                  disabled={data.scheduledScan === "off"}
+                  onCheckedChange={(autoClean) => {
+                    save({ autoClean });
+                  }}
+                  label={<span className="font-semibold">{t("schedule.autoClean")}</span>}
+                />
+                <p className="pl-6 text-muted">{t("schedule.autoCleanHelp")}</p>
+              </div>
             </div>
           </Card>
           <Card title={t("settings.app")}>

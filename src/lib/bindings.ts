@@ -76,6 +76,8 @@ export const commands = {
 	updateSettings: (settings: Settings_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<Settings_Serialize>("update_settings", { settings }, options),
 	/**  Puts every setting back to its default and saves. */
 	resetSettings: (options?: InvokeOptions) => __TAURI_INVOKE<Settings_Serialize>("reset_settings", undefined, options),
+	/**  Quits the app (tray menu "Quit"). Refused while a cleanup runs, like relaunching. */
+	quitApp: (options?: InvokeOptions) => __TAURI_INVOKE<null>("quit_app", undefined, options),
 	/**  Whether the app already runs as administrator. */
 	isElevated: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("is_elevated", undefined, options),
 	/**
@@ -570,6 +572,9 @@ export type ScanProgress = {
 	total: number,
 };
 
+/**  How often the tray runs a background scan that only notifies (step 6.2). */
+export type ScanSchedule = "off" | "weekly" | "monthly";
+
 export type Settings = Settings_Serialize | Settings_Deserialize;
 
 export type Settings_Deserialize = {
@@ -587,6 +592,13 @@ export type Settings_Deserialize = {
 	verboseLog?: boolean,
 	/**  Look for a new version at startup (step 6.4). */
 	checkUpdates?: boolean,
+	/**  Background scan while LimpaWin runs in the tray. Off by default. */
+	scheduledScan?: ScanSchedule,
+	/**
+	 *  After a scheduled scan, clean the categories marked `autoSafe`. Off by default, and only
+	 *  used while `scheduled_scan` is on.
+	 */
+	autoClean?: boolean,
 };
 
 export type Settings_Serialize = {
@@ -604,6 +616,13 @@ export type Settings_Serialize = {
 	verboseLog: boolean,
 	/**  Look for a new version at startup (step 6.4). */
 	checkUpdates: boolean,
+	/**  Background scan while LimpaWin runs in the tray. Off by default. */
+	scheduledScan: ScanSchedule,
+	/**
+	 *  After a scheduled scan, clean the categories marked `autoSafe`. Off by default, and only
+	 *  used while `scheduled_scan` is on.
+	 */
+	autoClean: boolean,
 };
 
 export type SkipKind = 

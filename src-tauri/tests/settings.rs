@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use limpawin_lib::settings::{Language, Settings, SettingsStore, Theme};
+use limpawin_lib::settings::{Language, ScanSchedule, Settings, SettingsStore, Theme};
 use tempfile::TempDir;
 
 #[test]
@@ -27,6 +27,8 @@ fn saves_and_loads_every_field() {
         dry_run: true,
         verbose_log: true,
         check_updates: false,
+        scheduled_scan: ScanSchedule::Monthly,
+        auto_clean: true,
     };
     store.save(&settings).unwrap();
     assert!(store.path().ends_with(r"LimpaWin\settings.json"));
@@ -84,4 +86,22 @@ fn sanitize_rejects_values_the_ui_does_not_offer() {
     }
     .sanitize();
     assert_eq!(many.duplicate_folders.len(), 20);
+}
+
+#[test]
+fn auto_clean_needs_a_schedule() {
+    let off = Settings {
+        auto_clean: true,
+        ..Settings::default()
+    }
+    .sanitize();
+    assert!(!off.auto_clean);
+
+    let weekly = Settings {
+        auto_clean: true,
+        scheduled_scan: ScanSchedule::Weekly,
+        ..Settings::default()
+    }
+    .sanitize();
+    assert!(weekly.auto_clean);
 }

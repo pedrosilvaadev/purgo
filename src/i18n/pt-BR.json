@@ -357,5 +357,24 @@
       "folderCommon": "Pasta Inicializar (todos os usuários)",
       "task": "Tarefas agendadas ao entrar"
     }
+  },
+  "tray": {
+    "open": "Abrir LimpaWin",
+    "scan": "Varrer agora",
+    "quit": "Sair"
+  },
+  "schedule": {
+    "found": "Você pode liberar {{size}}",
+    "foundBody": "A varredura agendada terminou. Abra o LimpaWin para revisar antes de limpar.",
+    "cleaned": "Limpeza automática liberou {{size}}",
+    "cleanedDryRun": "Limpeza automática (simulação): {{size}}",
+    "cleanedBody": "Só caches que os apps recriam. Veja os detalhes no histórico.",
+    "label": "Varredura agendada",
+    "off": "Desligada",
+    "weekly": "Semanal",
+    "monthly": "Mensal",
+    "help": "Só roda com o LimpaWin aberto ou na bandeja: fechar a janela o mantém na bandeja. Ela apenas avisa quanto dá para liberar.",
+    "autoClean": "Limpeza automática",
+    "autoCleanHelp": "Depois da varredura agendada, limpa sozinha apenas caches que os apps recriam. Respeita o modo simulação e fica no histórico."
   }
 }
