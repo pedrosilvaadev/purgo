@@ -35,6 +35,8 @@ export const commands = {
 	setDryRun: (enabled: boolean, options?: InvokeOptions) => __TAURI_INVOKE<DryRunState>("set_dry_run", { enabled }, options),
 	/**  The most recent cleanups, newest first. */
 	getHistory: (limit: number, options?: InvokeOptions) => __TAURI_INVOKE<HistoryEntry_Serialize[]>("get_history", { limit }, options),
+	/**  Total and free space of the system drive, for the header bar. */
+	getDiskUsage: (options?: InvokeOptions) => __TAURI_INVOKE<DiskUsage>("get_disk_usage", undefined, options),
 };
 
 /* Constants */
@@ -210,6 +212,13 @@ export type CleanSelection_Serialize = {
 export type CommandError = { kind: "cancelled" } | { kind: "busy"; message: string } | { kind: "environment"; message: string } | { kind: "plan"; message: string } | { kind: "internal"; message: string };
 
 export type Destination = "recycleBin" | "permanent";
+
+export type DiskUsage = {
+	/**  Drive letter with colon, e.g. `C:`. */
+	drive: string,
+	totalBytes: number,
+	freeBytes: number,
+};
 
 /**  Simulation mode (PLAN.md section 4, rule 10): plans built while it is on delete nothing. */
 export type DryRunState = {

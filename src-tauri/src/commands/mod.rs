@@ -1,6 +1,7 @@
 //! Thin Tauri command layer: validates input and calls the domain modules.
 
 pub mod clean;
+pub mod disk;
 pub mod history;
 pub mod scan;
 

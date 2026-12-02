@@ -26,44 +26,88 @@
       "name": "Arquivos temporários do usuário",
       "note": "Arquivos alterados nas últimas 24 horas são mantidos."
     },
-    "windowsTemp": { "name": "Arquivos temporários do Windows" },
+    "windowsTemp": {
+      "name": "Arquivos temporários do Windows"
+    },
     "windowsUpdate": {
       "name": "Downloads do Windows Update",
       "note": "O serviço Windows Update é pausado durante a limpeza."
     },
-    "crashDumps": { "name": "Despejos de memória de falhas" },
-    "wer": { "name": "Relatórios de erros do Windows" },
+    "crashDumps": {
+      "name": "Despejos de memória de falhas"
+    },
+    "wer": {
+      "name": "Relatórios de erros do Windows"
+    },
     "thumbcache": {
       "name": "Cache de miniaturas",
       "note": "O Explorador recria as miniaturas quando você abrir as pastas de novo."
     },
-    "shaderCache": { "name": "Cache de shaders (DirectX, NVIDIA, AMD)" },
-    "inetCache": { "name": "Cache da internet do Windows" },
-    "recycleBin": { "name": "Lixeira" },
-    "npm": { "name": "Cache do npm" },
+    "shaderCache": {
+      "name": "Cache de shaders (DirectX, NVIDIA, AMD)"
+    },
+    "inetCache": {
+      "name": "Cache da internet do Windows"
+    },
+    "recycleBin": {
+      "name": "Lixeira"
+    },
+    "npm": {
+      "name": "Cache do npm"
+    },
     "pnpm": {
       "name": "Store do pnpm",
       "note": "Se o pnpm estiver instalado, \"pnpm store prune\" remove só o que não é usado."
     },
-    "yarn": { "name": "Cache do Yarn" },
-    "bun": { "name": "Cache do Bun" },
-    "python": { "name": "Caches do Python (pip, uv, Poetry)" },
-    "nuget": { "name": "Pacotes do NuGet" },
-    "gradle": { "name": "Caches do Gradle" },
-    "goCargo": { "name": "Caches do Go e do Cargo" },
-    "dotCache": { "name": "Pasta .cache do usuário" },
+    "yarn": {
+      "name": "Cache do Yarn"
+    },
+    "bun": {
+      "name": "Cache do Bun"
+    },
+    "python": {
+      "name": "Caches do Python (pip, uv, Poetry)"
+    },
+    "nuget": {
+      "name": "Pacotes do NuGet"
+    },
+    "gradle": {
+      "name": "Caches do Gradle"
+    },
+    "goCargo": {
+      "name": "Caches do Go e do Cargo"
+    },
+    "dotCache": {
+      "name": "Pasta .cache do usuário"
+    },
     "docker": {
       "name": "Docker",
       "note": "Executa \"docker system prune\". O disco virtual do Docker nunca é apagado diretamente."
     },
-    "vscode": { "name": "Visual Studio Code" },
-    "cursor": { "name": "Cursor" },
-    "claude": { "name": "Claude" },
-    "chatApps": { "name": "Discord, Slack e Teams" },
-    "chrome": { "name": "Google Chrome" },
-    "edge": { "name": "Microsoft Edge" },
-    "brave": { "name": "Brave" },
-    "firefox": { "name": "Firefox" },
+    "vscode": {
+      "name": "Visual Studio Code"
+    },
+    "cursor": {
+      "name": "Cursor"
+    },
+    "claude": {
+      "name": "Claude"
+    },
+    "chatApps": {
+      "name": "Discord, Slack e Teams"
+    },
+    "chrome": {
+      "name": "Google Chrome"
+    },
+    "edge": {
+      "name": "Microsoft Edge"
+    },
+    "brave": {
+      "name": "Brave"
+    },
+    "firefox": {
+      "name": "Firefox"
+    },
     "reviewFirst": {
       "note": "Revise antes: pode conter arquivos que levam tempo para baixar de novo."
     }
@@ -94,5 +138,40 @@
   "destination": {
     "recycleBin": "Lixeira",
     "permanent": "Definitivo"
+  },
+  "nav": {
+    "label": "Canais",
+    "shortcut": "Ctrl+{{key}}",
+    "smartScan": "Varredura Inteligente",
+    "system": "Sistema",
+    "dev": "Desenvolvimento",
+    "apps": "Apps e IA",
+    "browsers": "Navegadores",
+    "largeFiles": "Arquivos grandes",
+    "nodeModules": "node_modules",
+    "duplicates": "Duplicados",
+    "spaceLens": "Mapa do disco",
+    "startup": "Inicialização",
+    "recycleBin": "Lixeira",
+    "settings": "Configurações"
+  },
+  "disk": {
+    "summary": "Disco {{drive}} {{free}} livres de {{total}}",
+    "usage": "Uso do disco {{drive}}",
+    "unavailable": "Espaço em disco indisponível"
+  },
+  "dryRun": {
+    "badge": "Modo simulação",
+    "setting": "Modo simulação",
+    "description": "Faz tudo como numa limpeza de verdade, mas não apaga nada. O relatório indica \"simulação\".",
+    "forced": "Ligado pela opção --dry-run. Abra o app sem ela para desligar."
+  },
+  "settings": {
+    "appearance": "Aparência",
+    "cleaning": "Limpeza"
+  },
+  "comingSoon": {
+    "title": "Em construção",
+    "description": "Este canal chega numa próxima etapa do LimpaWin."
   }
 }

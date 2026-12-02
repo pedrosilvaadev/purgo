@@ -17,6 +17,7 @@
     "guard": "node scripts/architecture-guard.mjs"
   },
   "dependencies": {
+    "@tanstack/react-query": "^5.108.4",
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-opener": "^2",
     "i18next": "^27.2.10",

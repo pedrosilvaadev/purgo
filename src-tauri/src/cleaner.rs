@@ -349,7 +349,7 @@ impl SystemOps for WindowsOps {
     }
 
     fn free_space(&self) -> Option<u64> {
-        free_space_on_system_drive()
+        crate::disk::system_drive_usage().map(|u| u.free_bytes)
     }
 }
 
@@ -386,25 +386,4 @@ fn empty_recycle_bin() -> Result<u64, String> {
 #[cfg(not(windows))]
 fn empty_recycle_bin() -> Result<u64, String> {
     Err("not supported".into())
-}
-
-#[cfg(windows)]
-fn free_space_on_system_drive() -> Option<u64> {
-    use windows::core::PCWSTR;
-    use windows::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
-
-    let drive = std::env::var("SystemDrive").unwrap_or_else(|_| "C:".into());
-    let root: Vec<u16> = format!("{drive}\\")
-        .encode_utf16()
-        .chain(std::iter::once(0))
-        .collect();
-    let mut free = 0u64;
-    // SAFETY: `root` is NUL-terminated and outlives the call; `free` is a valid out pointer.
-    unsafe { GetDiskFreeSpaceExW(PCWSTR(root.as_ptr()), Some(&mut free), None, None) }.ok()?;
-    Some(free)
-}
-
-#[cfg(not(windows))]
-fn free_space_on_system_drive() -> Option<u64> {
-    None
 }

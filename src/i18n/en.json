@@ -26,44 +26,88 @@
       "name": "User temporary files",
       "note": "Files changed in the last 24 hours are kept."
     },
-    "windowsTemp": { "name": "Windows temporary files" },
+    "windowsTemp": {
+      "name": "Windows temporary files"
+    },
     "windowsUpdate": {
       "name": "Windows Update downloads",
       "note": "The Windows Update service is paused while cleaning."
     },
-    "crashDumps": { "name": "Crash dumps" },
-    "wer": { "name": "Windows error reports" },
+    "crashDumps": {
+      "name": "Crash dumps"
+    },
+    "wer": {
+      "name": "Windows error reports"
+    },
     "thumbcache": {
       "name": "Thumbnail cache",
       "note": "Explorer rebuilds thumbnails when you open the folders again."
     },
-    "shaderCache": { "name": "Shader cache (DirectX, NVIDIA, AMD)" },
-    "inetCache": { "name": "Windows internet cache" },
-    "recycleBin": { "name": "Recycle Bin" },
-    "npm": { "name": "npm cache" },
+    "shaderCache": {
+      "name": "Shader cache (DirectX, NVIDIA, AMD)"
+    },
+    "inetCache": {
+      "name": "Windows internet cache"
+    },
+    "recycleBin": {
+      "name": "Recycle Bin"
+    },
+    "npm": {
+      "name": "npm cache"
+    },
     "pnpm": {
       "name": "pnpm store",
       "note": "If pnpm is installed, \"pnpm store prune\" removes only what is unused."
     },
-    "yarn": { "name": "Yarn cache" },
-    "bun": { "name": "Bun cache" },
-    "python": { "name": "Python caches (pip, uv, Poetry)" },
-    "nuget": { "name": "NuGet packages" },
-    "gradle": { "name": "Gradle caches" },
-    "goCargo": { "name": "Go and Cargo caches" },
-    "dotCache": { "name": "User .cache folder" },
+    "yarn": {
+      "name": "Yarn cache"
+    },
+    "bun": {
+      "name": "Bun cache"
+    },
+    "python": {
+      "name": "Python caches (pip, uv, Poetry)"
+    },
+    "nuget": {
+      "name": "NuGet packages"
+    },
+    "gradle": {
+      "name": "Gradle caches"
+    },
+    "goCargo": {
+      "name": "Go and Cargo caches"
+    },
+    "dotCache": {
+      "name": "User .cache folder"
+    },
     "docker": {
       "name": "Docker",
       "note": "Runs \"docker system prune\". Docker's virtual disk is never deleted directly."
     },
-    "vscode": { "name": "Visual Studio Code" },
-    "cursor": { "name": "Cursor" },
-    "claude": { "name": "Claude" },
-    "chatApps": { "name": "Discord, Slack and Teams" },
-    "chrome": { "name": "Google Chrome" },
-    "edge": { "name": "Microsoft Edge" },
-    "brave": { "name": "Brave" },
-    "firefox": { "name": "Firefox" },
+    "vscode": {
+      "name": "Visual Studio Code"
+    },
+    "cursor": {
+      "name": "Cursor"
+    },
+    "claude": {
+      "name": "Claude"
+    },
+    "chatApps": {
+      "name": "Discord, Slack and Teams"
+    },
+    "chrome": {
+      "name": "Google Chrome"
+    },
+    "edge": {
+      "name": "Microsoft Edge"
+    },
+    "brave": {
+      "name": "Brave"
+    },
+    "firefox": {
+      "name": "Firefox"
+    },
     "reviewFirst": {
       "note": "Review first: it may hold files that take a while to download again."
     }
@@ -94,5 +138,40 @@
   "destination": {
     "recycleBin": "Recycle Bin",
     "permanent": "Permanent"
+  },
+  "nav": {
+    "label": "Channels",
+    "shortcut": "Ctrl+{{key}}",
+    "smartScan": "Smart Scan",
+    "system": "System",
+    "dev": "Development",
+    "apps": "Apps and AI",
+    "browsers": "Browsers",
+    "largeFiles": "Large files",
+    "nodeModules": "node_modules",
+    "duplicates": "Duplicates",
+    "spaceLens": "Disk map",
+    "startup": "Startup",
+    "recycleBin": "Recycle Bin",
+    "settings": "Settings"
+  },
+  "disk": {
+    "summary": "Drive {{drive}} {{free}} free of {{total}}",
+    "usage": "Drive {{drive}} usage",
+    "unavailable": "Disk space unavailable"
+  },
+  "dryRun": {
+    "badge": "Simulation mode",
+    "setting": "Simulation mode",
+    "description": "Does everything a real cleanup does, but deletes nothing. The report says \"simulation\".",
+    "forced": "Turned on by the --dry-run option. Open the app without it to turn it off."
+  },
+  "settings": {
+    "appearance": "Appearance",
+    "cleaning": "Cleaning"
+  },
+  "comingSoon": {
+    "title": "Under construction",
+    "description": "This channel arrives in a later LimpaWin step."
   }
 }

@@ -1,0 +1,34 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
+import { render, type RenderResult } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { afterEach } from "vitest";
+import { createQueryClient } from "../app/providers";
+
+type Handler = (args: Record<string, unknown>) => unknown;
+
+/**
+ * Fakes the Tauri backend: `handlers` maps command names (`get_disk_usage`) to results. A
+ * handler that throws rejects like a failed command. Unknown commands fail the test loudly.
+ * Events are mocked too, so `emit` from `@tauri-apps/api/event` reaches `listen` callbacks.
+ */
+export function mockBackend(handlers: Record<string, Handler>): void {
+  mockIPC(
+    (cmd, payload) => {
+      const handler = handlers[cmd];
+      if (handler === undefined) throw new Error(`unexpected command ${cmd}`);
+      return handler((payload ?? {}) as Record<string, unknown>);
+    },
+    { shouldMockEvents: true },
+  );
+}
+
+afterEach(() => {
+  clearMocks();
+});
+
+export function renderWithProviders(ui: ReactElement): RenderResult {
+  return render(<QueryClientProvider client={createQueryClient()}>{ui}</QueryClientProvider>);
+}
+
+export const GB = 1024 ** 3;
