@@ -243,5 +243,10 @@
     "moreSkipped_one": "E mais {{count}} item que não aparece na lista.",
     "moreSkipped_other": "E mais {{count}} itens que não aparecem na lista.",
     "done": "Concluir"
+  },
+  "admin": {
+    "notice": "Algumas categorias deste grupo precisam de permissão de administrador. Sem ela, os arquivos protegidos são pulados.",
+    "relaunch": "Reabrir como administrador",
+    "failed": "Não foi possível reabrir como administrador."
   }
 }

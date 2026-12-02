@@ -37,6 +37,13 @@ export const commands = {
 	getHistory: (limit: number, options?: InvokeOptions) => __TAURI_INVOKE<HistoryEntry_Serialize[]>("get_history", { limit }, options),
 	/**  Total and free space of the system drive, for the header bar. */
 	getDiskUsage: (options?: InvokeOptions) => __TAURI_INVOKE<DiskUsage>("get_disk_usage", undefined, options),
+	/**  Whether the app already runs as administrator. */
+	isElevated: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("is_elevated", undefined, options),
+	/**
+	 *  Relaunches LimpaWin as administrator (UAC prompt) and closes this instance. Refused while a
+	 *  cleanup runs. Declining the prompt returns `cancelled` and the app keeps running.
+	 */
+	relaunchAsAdmin: (options?: InvokeOptions) => __TAURI_INVOKE<null>("relaunch_as_admin", undefined, options),
 };
 
 /* Constants */

@@ -2,6 +2,7 @@
 
 pub mod clean;
 pub mod disk;
+pub mod elevation;
 pub mod history;
 pub mod scan;
 
@@ -31,6 +32,8 @@ pub struct AppState {
     pub verbose_log: Mutex<bool>,
     /// `None` when `%LOCALAPPDATA%` is unknown: cleanups still run but are not recorded.
     pub history: Option<History>,
+    /// Running as administrator (checked once at startup).
+    pub elevated: bool,
 }
 
 impl AppState {
@@ -49,6 +52,7 @@ impl AppState {
             dry_run: Mutex::new(dry_run),
             verbose_log: Mutex::new(false),
             history,
+            elevated: crate::elevation::is_elevated(),
         }
     }
 }

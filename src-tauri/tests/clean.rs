@@ -93,6 +93,7 @@ impl Fixture {
                 authorizer: &self.auth,
                 processes: &ProcessSnapshot::default(),
                 dry_run,
+                elevated: false,
                 cancel: &CancelToken::new(),
             },
         )

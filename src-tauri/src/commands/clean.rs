@@ -24,6 +24,7 @@ pub async fn build_clean_plan(
         .ok_or_else(|| CommandError::Environment("cannot build safety rules".into()))?;
     let catalog = state.catalog.clone();
     let dry_run = state.dry_run.lock().map(|d| d.enabled).unwrap_or(true);
+    let elevated = state.elevated;
 
     let stored = tauri::async_runtime::spawn_blocking(move || {
         let processes = ProcessSnapshot::capture();
@@ -36,6 +37,7 @@ pub async fn build_clean_plan(
                 authorizer: &authorizer,
                 processes: &processes,
                 dry_run,
+                elevated,
                 cancel: &cancel,
             },
         )

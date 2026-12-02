@@ -5,6 +5,7 @@ pub mod categories;
 pub mod cleaner;
 pub mod commands;
 pub mod disk;
+pub mod elevation;
 pub mod history;
 pub mod plan;
 pub mod processes;
@@ -31,6 +32,8 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::clean::set_dry_run,
             commands::history::get_history,
             commands::disk::get_disk_usage,
+            commands::elevation::is_elevated,
+            commands::elevation::relaunch_as_admin,
         ])
         .typ::<scanner::categories::ScanProgress>()
         .typ::<commands::scan::ScanDone>()

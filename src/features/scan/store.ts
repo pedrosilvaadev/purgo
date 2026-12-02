@@ -72,10 +72,12 @@ export const useScanStore = create<ScanState>()((set, get) => ({
 
     try {
       const results = [...(await commands.scanCategories())].sort((a, b) => b.bytes - a.bytes);
+      // Admin-only categories start checked only when the app already runs elevated.
+      const elevated = await commands.isElevated().catch(() => false);
       set({
         status: "done",
         results,
-        selected: defaultSelection(results, false),
+        selected: defaultSelection(results, elevated),
         finishedAt: Date.now(),
       });
     } catch (error) {

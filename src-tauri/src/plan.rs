@@ -204,6 +204,8 @@ pub struct PlanContext<'a> {
     pub authorizer: &'a Authorizer,
     pub processes: &'a ProcessSnapshot,
     pub dry_run: bool,
+    /// Running as administrator: admin-only categories no longer get a warning.
+    pub elevated: bool,
     pub cancel: &'a CancelToken,
 }
 
@@ -295,7 +297,7 @@ fn plan_category(
             Some(process.clone()),
         ));
     }
-    if category.requires_admin {
+    if category.requires_admin && !ctx.elevated {
         warnings.push(warning(WarningCode::RequiresAdmin, Some(id), None));
     }
 

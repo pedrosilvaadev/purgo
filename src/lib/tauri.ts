@@ -44,4 +44,5 @@ export function onEvent<K extends keyof EventPayloads>(
 export const queryKeys = {
   diskUsage: ["disk-usage"] as const,
   dryRun: ["dry-run"] as const,
+  elevated: ["elevated"] as const,
 };

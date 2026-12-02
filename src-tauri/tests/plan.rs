@@ -56,6 +56,15 @@ impl Fixture {
         selection: &CleanSelection,
         processes: &ProcessSnapshot,
     ) -> limpawin_lib::plan::StoredPlan {
+        self.build_as(selection, processes, false)
+    }
+
+    fn build_as(
+        &self,
+        selection: &CleanSelection,
+        processes: &ProcessSnapshot,
+        elevated: bool,
+    ) -> limpawin_lib::plan::StoredPlan {
         build_clean_plan(
             selection,
             &PlanContext {
@@ -64,6 +73,7 @@ impl Fixture {
                 authorizer: &self.auth,
                 processes,
                 dry_run: false,
+                elevated,
                 cancel: &CancelToken::new(),
             },
         )
@@ -117,6 +127,21 @@ fn running_app_and_admin_produce_warnings() {
         .collect();
     assert!(codes.contains(&(WarningCode::AppRunning, Some("vscode".into()))));
     assert!(codes.contains(&(WarningCode::RequiresAdmin, Some("windows-temp".into()))));
+}
+
+#[test]
+fn no_admin_warning_when_already_elevated() {
+    let f = Fixture::new();
+    let plan = f.build_as(
+        &categories(&["windows-temp"]),
+        &ProcessSnapshot::default(),
+        true,
+    );
+    assert!(plan
+        .summary
+        .warnings
+        .iter()
+        .all(|w| w.code != WarningCode::RequiresAdmin));
 }
 
 #[test]

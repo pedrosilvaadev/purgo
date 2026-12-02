@@ -61,6 +61,7 @@ fn plan(env: &EnvVars, ids: &[&str], dry_run: bool) -> StoredPlan {
             authorizer: &auth,
             processes: &ProcessSnapshot::default(),
             dry_run,
+            elevated: false,
             cancel: &CancelToken::new(),
         },
     )

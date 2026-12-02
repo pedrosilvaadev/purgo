@@ -243,5 +243,10 @@
     "moreSkipped_one": "And {{count}} more item not shown in the list.",
     "moreSkipped_other": "And {{count}} more items not shown in the list.",
     "done": "Done"
+  },
+  "admin": {
+    "notice": "Some categories in this group need administrator rights. Without them, protected files are skipped.",
+    "relaunch": "Reopen as administrator",
+    "failed": "Could not reopen as administrator."
   }
 }

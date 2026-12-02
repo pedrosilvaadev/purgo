@@ -1,6 +1,7 @@
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { useTranslation } from "react-i18next";
 import { Button, EmptyState, Skeleton, Tooltip } from "../components";
+import { AdminBanner } from "../components/AdminBanner";
 import { ItemList, type ListItem } from "../components/ItemList";
 import { CheckIcon, LockIcon, SparkleIcon, WarningIcon } from "../components/icons";
 import { SelectionFooter } from "../components/SelectionFooter";
@@ -128,6 +129,7 @@ export function CategoryList({ group }: { group: Group }) {
 
   return (
     <div className="flex h-full flex-col">
+      {categories.some((c) => c.requiresAdmin && isCleanable(c)) && <AdminBanner />}
       <ItemList items={items} label={t(`group.${group}`)} onToggle={setChecked} />
       <SelectionFooter
         bytes={bytes}

@@ -8,7 +8,7 @@ import { useNavigation } from "../features/navigation/store";
 import { defaultSelection, useScanStore } from "../features/scan/store";
 import { useLanguageStore } from "../i18n";
 import { sampleResults } from "../test/fixtures";
-import { GB, mockBackend, renderWithProviders } from "../test/utils";
+import { GB, commandError, mockBackend, renderWithProviders } from "../test/utils";
 
 const plan = {
   id: "plan-1",
@@ -204,5 +204,57 @@ describe("clean flow", () => {
     const result = await screen.findByRole("dialog", { name: "Simulation finished" });
     expect(within(result).getByText("3 GB would be freed")).toBeInTheDocument();
     expect(onExecute).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("administrator rights", () => {
+  function backend(elevated: boolean, relaunch: () => unknown) {
+    mockBackend({
+      get_disk_usage: () => ({ drive: "C:", totalBytes: 500 * GB, freeBytes: 100 * GB }),
+      get_dry_run: () => ({ enabled: false, forcedByCli: false }),
+      is_elevated: () => elevated,
+      relaunch_as_admin: relaunch,
+    });
+  }
+
+  it("offers to reopen as administrator in groups with admin-only categories", async () => {
+    const relaunch = vi.fn(() => null);
+    backend(false, relaunch);
+    useNavigation.setState({ channel: "system" });
+    renderWithProviders(<Shell />);
+    await userEvent.click(await screen.findByRole("button", { name: "Reopen as administrator" }));
+    expect(relaunch).toHaveBeenCalledTimes(1);
+  });
+
+  it("stays quiet when the UAC prompt is declined", async () => {
+    backend(false, () => commandError("cancelled"));
+    useNavigation.setState({ channel: "system" });
+    renderWithProviders(<Shell />);
+    await userEvent.click(await screen.findByRole("button", { name: "Reopen as administrator" }));
+    expect(screen.queryByText("Could not reopen as administrator.")).not.toBeInTheDocument();
+  });
+
+  it("is hidden when already elevated or the group has no admin-only category", async () => {
+    backend(true, vi.fn());
+    useNavigation.setState({ channel: "system" });
+    renderWithProviders(<Shell />);
+    await waitFor(() => {
+      expect(screen.getByRole("list", { name: "System" })).toBeInTheDocument();
+    });
+    expect(
+      screen.queryByRole("button", { name: "Reopen as administrator" }),
+    ).not.toBeInTheDocument();
+    act(() => {
+      useNavigation.setState({ channel: "dev" });
+    });
+    expect(
+      screen.queryByRole("button", { name: "Reopen as administrator" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("checks admin-only categories by default after a scan when elevated", async () => {
+    mockBackend({ scan_categories: () => sampleResults(), is_elevated: () => true });
+    await useScanStore.getState().startScan();
+    expect(useScanStore.getState().selected.has("windows-temp")).toBe(true);
   });
 });

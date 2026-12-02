@@ -55,6 +55,13 @@ to simulate every cleanup: nothing is deleted and the report says "simulation". 
 can be turned on in Settings. Every cleanup, simulated or not, adds one line to
 `%LOCALAPPDATA%\LimpaWin\history.jsonl` with the date, categories, bytes and destination.
 
+### Administrator rights
+
+LimpaWin runs as a standard user. Windows Temp and the Windows Update download cache need
+administrator rights. Their group shows a "Reopen as administrator" button, which restarts the
+app after the UAC prompt ([ADR 0004](docs/decisions/0004-elevation-by-relaunching.md)).
+Without it, protected files are skipped and listed in the report.
+
 ## Screenshots
 
 Coming soon. They will live in [docs/screenshots](docs/screenshots).
