@@ -74,3 +74,16 @@ pub fn snapshot_tree(root: &Path) -> Vec<(PathBuf, u64)> {
     out.sort();
     out
 }
+
+/// Sets the last write time of a file or folder.
+pub fn set_mtime(path: &Path, time: std::time::SystemTime) {
+    let mut options = fs::File::options();
+    options.write(true);
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        // FILE_FLAG_BACKUP_SEMANTICS: needed to open a directory.
+        options.custom_flags(0x0200_0000);
+    }
+    options.open(path).unwrap().set_modified(time).unwrap();
+}

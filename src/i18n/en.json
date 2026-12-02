@@ -264,5 +264,18 @@
     "emptyDescription": "Try a smaller minimum size.",
     "truncated_one": "Showing the {{shown}} largest of {{count}} file.",
     "truncated_other": "Showing the {{shown}} largest of {{count}} files."
+  },
+  "nodeModules": {
+    "age": "Unused for",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "scanning_one": "{{count}} node_modules folder found…",
+    "scanning_other": "{{count}} node_modules folders found…",
+    "lastUsed": "Last used",
+    "notice": "Folders are deleted permanently. To get them back, run pnpm install (or npm install) in the project.",
+    "idleTitle": "Find forgotten node_modules",
+    "idleDescription": "Searches your user folder. Projects not used in the chosen period come checked.",
+    "emptyTitle": "No node_modules folder found",
+    "emptyDescription": "Nothing to clean here."
   }
 }

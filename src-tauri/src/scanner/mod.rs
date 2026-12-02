@@ -2,6 +2,7 @@
 
 pub mod categories;
 pub mod large_files;
+pub mod node_modules;
 pub mod size;
 
 use std::path::PathBuf;

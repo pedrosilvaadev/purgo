@@ -1,3 +1,5 @@
+use std::time::SystemTime;
+
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Emitter, State};
@@ -10,11 +12,13 @@ use crate::processes::ProcessSnapshot;
 use crate::recycle_bin::SystemRecycleBin;
 use crate::scanner::categories::{self, CategoryResult, ScanProgress};
 use crate::scanner::large_files::{self, LargeFilesProgress, LargeFilesScan};
+use crate::scanner::node_modules::{self, NodeModulesProgress, NodeModulesScan};
 use crate::scanner::ScanError;
 
 pub const PROGRESS_EVENT: &str = "scan://progress";
 pub const DONE_EVENT: &str = "scan://done";
 pub const LARGE_FILES_PROGRESS_EVENT: &str = "large-files://progress";
+pub const NODE_MODULES_PROGRESS_EVENT: &str = "node-modules://progress";
 
 #[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -106,6 +110,48 @@ pub async fn find_large_files(
         large_files::find_large_files(
             &root,
             u64::from(min_mb) * 1024 * 1024,
+            &worker_cancel,
+            &on_progress,
+        )
+    })
+    .await;
+    release_scan_slot(&state);
+
+    match outcome {
+        Ok(Ok(scan)) => Ok(scan),
+        Ok(Err(ScanError::Cancelled)) => Err(CommandError::Cancelled),
+        Ok(Err(other)) => Err(CommandError::Internal(other.to_string())),
+        Err(join) => Err(CommandError::Internal(join.to_string())),
+    }
+}
+
+/// Finds every top-level `node_modules` in the user profile (read-only) and marks those whose
+/// project was not used for `min_age_days` as stale. Emits `node-modules://progress`. Shares
+/// the scan slot with the other scans.
+#[tauri::command]
+#[specta::specta]
+pub async fn find_node_modules(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    min_age_days: u32,
+) -> Result<NodeModulesScan, CommandError> {
+    let root = state
+        .env
+        .as_ref()
+        .map(|e| e.user_profile.clone())
+        .ok_or_else(|| CommandError::Environment("missing profile variables".into()))?;
+    let cancel = claim_scan_slot(&state)?;
+    let worker_cancel = cancel.clone();
+    let outcome = tauri::async_runtime::spawn_blocking(move || {
+        let on_progress = |progress: NodeModulesProgress| {
+            if let Err(err) = app.emit(NODE_MODULES_PROGRESS_EVENT, progress) {
+                report_emit_error(&err);
+            }
+        };
+        node_modules::find_node_modules(
+            &root,
+            min_age_days,
+            SystemTime::now(),
             &worker_cancel,
             &on_progress,
         )

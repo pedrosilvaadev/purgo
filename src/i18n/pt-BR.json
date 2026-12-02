@@ -264,5 +264,18 @@
     "emptyDescription": "Tente um tamanho mínimo menor.",
     "truncated_one": "Mostrando os {{shown}} maiores de {{count}} arquivo.",
     "truncated_other": "Mostrando os {{shown}} maiores de {{count}} arquivos."
+  },
+  "nodeModules": {
+    "age": "Sem uso há",
+    "days_one": "{{count}} dia",
+    "days_other": "{{count}} dias",
+    "scanning_one": "{{count}} pasta node_modules encontrada…",
+    "scanning_other": "{{count}} pastas node_modules encontradas…",
+    "lastUsed": "Último uso",
+    "notice": "As pastas são apagadas de vez. Para recuperar, rode pnpm install (ou npm install) no projeto.",
+    "idleTitle": "Encontre node_modules esquecidos",
+    "idleDescription": "Procura na sua pasta de usuário. Projetos sem uso no período escolhido vêm marcados.",
+    "emptyTitle": "Nenhuma pasta node_modules encontrada",
+    "emptyDescription": "Nada para limpar aqui."
   }
 }

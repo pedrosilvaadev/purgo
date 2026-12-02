@@ -21,6 +21,12 @@ export const commands = {
 	 */
 	findLargeFiles: (minMb: number, options?: InvokeOptions) => __TAURI_INVOKE<LargeFilesScan_Serialize>("find_large_files", { minMb }, options),
 	/**
+	 *  Finds every top-level `node_modules` in the user profile (read-only) and marks those whose
+	 *  project was not used for `min_age_days` as stale. Emits `node-modules://progress`. Shares
+	 *  the scan slot with the other scans.
+	 */
+	findNodeModules: (minAgeDays: number, options?: InvokeOptions) => __TAURI_INVOKE<NodeModulesScan_Serialize>("find_node_modules", { minAgeDays }, options),
+	/**
 	 *  Builds a validated clean plan for the selection. Returns a summary and an id; the paths to
 	 *  delete stay in the backend.
 	 */
@@ -56,6 +62,8 @@ export const commands = {
 export const CLEAN_PROGRESS_EVENT = "clean://progress" as const;
 
 export const LARGE_FILES_PROGRESS_EVENT = "large-files://progress" as const;
+
+export const NODE_MODULES_PROGRESS_EVENT = "node-modules://progress" as const;
 
 export const SCAN_DONE_EVENT = "scan://done" as const;
 
@@ -329,6 +337,61 @@ export type LargeFilesScan_Serialize = {
 	matched: number,
 	scannedFiles: number,
 	/**  Entries that could not be read. */
+	errors: number,
+};
+
+export type NodeModulesFolder = NodeModulesFolder_Serialize | NodeModulesFolder_Deserialize;
+
+export type NodeModulesFolder_Deserialize = {
+	/**  The `node_modules` folder itself. */
+	path: string,
+	/**  The project folder that holds it. */
+	project: string,
+	bytes: number,
+	files: number,
+	/**
+	 *  Most recent write among the project folder, `package.json` and lockfiles, in
+	 *  milliseconds since the Unix epoch.
+	 */
+	lastUsedMs?: number | null,
+	/**  Not used for at least the requested number of days: checked by default. */
+	stale: boolean,
+};
+
+export type NodeModulesFolder_Serialize = {
+	/**  The `node_modules` folder itself. */
+	path: string,
+	/**  The project folder that holds it. */
+	project: string,
+	bytes: number,
+	files: number,
+	/**
+	 *  Most recent write among the project folder, `package.json` and lockfiles, in
+	 *  milliseconds since the Unix epoch.
+	 */
+	lastUsedMs: number | null,
+	/**  Not used for at least the requested number of days: checked by default. */
+	stale: boolean,
+};
+
+export type NodeModulesProgress = {
+	/**  `node_modules` folders found so far. */
+	found: number,
+};
+
+export type NodeModulesScan = NodeModulesScan_Serialize | NodeModulesScan_Deserialize;
+
+export type NodeModulesScan_Deserialize = {
+	/**  Largest first. */
+	folders: NodeModulesFolder_Deserialize[],
+	/**  Folders that could not be read. */
+	errors: number,
+};
+
+export type NodeModulesScan_Serialize = {
+	/**  Largest first. */
+	folders: NodeModulesFolder_Serialize[],
+	/**  Folders that could not be read. */
 	errors: number,
 };
 

@@ -338,3 +338,30 @@ fn node_modules_are_removed_with_their_folder() {
     assert!(project.join("package.json").exists());
     assert_eq!(report.freed_bytes, 70);
 }
+
+#[test]
+fn node_modules_deeper_than_260_characters_are_removed() {
+    let f = Fixture::new();
+    let project = f.env.user_profile.join(r"Documents\app");
+    let mut deep = project.join("node_modules");
+    for i in 0..12 {
+        deep = deep.join(format!("a-rather-long-package-name-{i:02}"));
+    }
+    let file = deep.join("index.js");
+    assert!(file.as_os_str().len() > 260);
+    write_file(&file, 40);
+    let plan = f.plan(
+        CleanSelection {
+            items: vec![UserItem {
+                path: project.join("node_modules"),
+                kind: UserItemKind::NodeModules,
+            }],
+            ..CleanSelection::default()
+        },
+        false,
+    );
+    let report = execute_plan(&plan, &FakeOps::default(), &CancelToken::new(), &|_| {});
+    assert!(!project.join("node_modules").exists());
+    assert_eq!(report.freed_bytes, 40);
+    assert_eq!(report.skipped_total, 0);
+}
