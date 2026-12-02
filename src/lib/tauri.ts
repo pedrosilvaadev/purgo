@@ -1,11 +1,13 @@
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import {
   CLEAN_PROGRESS_EVENT,
+  LARGE_FILES_PROGRESS_EVENT,
   SCAN_DONE_EVENT,
   SCAN_PROGRESS_EVENT,
   commands,
   type CleanProgress_Serialize,
   type CommandError,
+  type LargeFilesProgress,
   type ScanDone,
   type ScanProgress,
 } from "./bindings";
@@ -29,6 +31,7 @@ export interface EventPayloads {
   [SCAN_PROGRESS_EVENT]: ScanProgress;
   [SCAN_DONE_EVENT]: ScanDone;
   [CLEAN_PROGRESS_EVENT]: CleanProgress_Serialize;
+  [LARGE_FILES_PROGRESS_EVENT]: LargeFilesProgress;
 }
 
 /** Subscribes to a backend event and passes only its payload. */

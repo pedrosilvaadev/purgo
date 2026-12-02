@@ -138,7 +138,7 @@ export function CategoryList({ group }: { group: Group }) {
         destination="permanent"
         busy={cleaning}
         onClean={() => {
-          void prepare({ categories: chosen.map((c) => c.id) });
+          void prepare({ categories: chosen.map((c) => c.id) }, () => void startScan());
         }}
       />
     </div>

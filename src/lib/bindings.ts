@@ -15,6 +15,12 @@ export const commands = {
 	/**  Cancels the running scan, if any. Returns whether a scan was running. */
 	cancelScan: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("cancel_scan", undefined, options),
 	/**
+	 *  Finds files of at least `min_mb` megabytes in the user profile (read-only), skipping
+	 *  `AppData`, `node_modules` and `.git`. Emits `large-files://progress`. Shares the scan slot
+	 *  with [`scan_categories`]: only one scan runs at a time and `cancel_scan` stops either.
+	 */
+	findLargeFiles: (minMb: number, options?: InvokeOptions) => __TAURI_INVOKE<LargeFilesScan_Serialize>("find_large_files", { minMb }, options),
+	/**
 	 *  Builds a validated clean plan for the selection. Returns a summary and an id; the paths to
 	 *  delete stay in the backend.
 	 */
@@ -48,6 +54,8 @@ export const commands = {
 
 /* Constants */
 export const CLEAN_PROGRESS_EVENT = "clean://progress" as const;
+
+export const LARGE_FILES_PROGRESS_EVENT = "large-files://progress" as const;
 
 export const SCAN_DONE_EVENT = "scan://done" as const;
 
@@ -275,6 +283,53 @@ export type HistoryEntry_Serialize = {
 	cancelled: boolean,
 	/**  Targets of the plan. Only present when the detailed log is on. */
 	paths?: string[],
+};
+
+export type LargeFile = LargeFile_Serialize | LargeFile_Deserialize;
+
+export type LargeFile_Deserialize = {
+	path: string,
+	bytes: number,
+	/**  Last write, in milliseconds since the Unix epoch. */
+	modifiedMs?: number | null,
+	/**  Last access, in milliseconds since the Unix epoch. Windows may update it lazily. */
+	accessedMs?: number | null,
+};
+
+export type LargeFile_Serialize = {
+	path: string,
+	bytes: number,
+	/**  Last write, in milliseconds since the Unix epoch. */
+	modifiedMs: number | null,
+	/**  Last access, in milliseconds since the Unix epoch. Windows may update it lazily. */
+	accessedMs: number | null,
+};
+
+export type LargeFilesProgress = {
+	scannedFiles: number,
+	matched: number,
+};
+
+export type LargeFilesScan = LargeFilesScan_Serialize | LargeFilesScan_Deserialize;
+
+export type LargeFilesScan_Deserialize = {
+	/**  Largest first, at most [`MAX_RESULTS`]. */
+	files: LargeFile_Deserialize[],
+	/**  Files at or above the minimum, including those beyond [`MAX_RESULTS`]. */
+	matched: number,
+	scannedFiles: number,
+	/**  Entries that could not be read. */
+	errors: number,
+};
+
+export type LargeFilesScan_Serialize = {
+	/**  Largest first, at most [`MAX_RESULTS`]. */
+	files: LargeFile_Serialize[],
+	/**  Files at or above the minimum, including those beyond [`MAX_RESULTS`]. */
+	matched: number,
+	scannedFiles: number,
+	/**  Entries that could not be read. */
+	errors: number,
 };
 
 /**  One line of the plan summary shown to the user. */

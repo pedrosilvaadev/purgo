@@ -9,10 +9,12 @@ use crate::categories::CatalogError;
 use crate::processes::ProcessSnapshot;
 use crate::recycle_bin::SystemRecycleBin;
 use crate::scanner::categories::{self, CategoryResult, ScanProgress};
+use crate::scanner::large_files::{self, LargeFilesProgress, LargeFilesScan};
 use crate::scanner::ScanError;
 
 pub const PROGRESS_EVENT: &str = "scan://progress";
 pub const DONE_EVENT: &str = "scan://done";
+pub const LARGE_FILES_PROGRESS_EVENT: &str = "large-files://progress";
 
 #[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -32,17 +34,7 @@ pub async fn scan_categories(
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<Vec<CategoryResult>, CommandError> {
-    let cancel = CancelToken::new();
-    {
-        let mut slot = state
-            .scan_cancel
-            .lock()
-            .map_err(|e| CommandError::Internal(e.to_string()))?;
-        if slot.is_some() {
-            return Err(CommandError::Busy("a scan is already running".into()));
-        }
-        *slot = Some(cancel.clone());
-    }
+    let cancel = claim_scan_slot(&state)?;
 
     let catalog = state.catalog.clone();
     let emitter = app.clone();
@@ -67,9 +59,7 @@ pub async fn scan_categories(
     })
     .await;
 
-    if let Ok(mut slot) = state.scan_cancel.lock() {
-        *slot = None;
-    }
+    release_scan_slot(&state);
 
     let results = match outcome {
         Ok(Ok(results)) => results,
@@ -88,6 +78,66 @@ pub async fn scan_categories(
         report_emit_error(&err);
     }
     Ok(results)
+}
+
+/// Finds files of at least `min_mb` megabytes in the user profile (read-only), skipping
+/// `AppData`, `node_modules` and `.git`. Emits `large-files://progress`. Shares the scan slot
+/// with [`scan_categories`]: only one scan runs at a time and `cancel_scan` stops either.
+#[tauri::command]
+#[specta::specta]
+pub async fn find_large_files(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    min_mb: u32,
+) -> Result<LargeFilesScan, CommandError> {
+    let root = state
+        .env
+        .as_ref()
+        .map(|e| e.user_profile.clone())
+        .ok_or_else(|| CommandError::Environment("missing profile variables".into()))?;
+    let cancel = claim_scan_slot(&state)?;
+    let worker_cancel = cancel.clone();
+    let outcome = tauri::async_runtime::spawn_blocking(move || {
+        let on_progress = |progress: LargeFilesProgress| {
+            if let Err(err) = app.emit(LARGE_FILES_PROGRESS_EVENT, progress) {
+                report_emit_error(&err);
+            }
+        };
+        large_files::find_large_files(
+            &root,
+            u64::from(min_mb) * 1024 * 1024,
+            &worker_cancel,
+            &on_progress,
+        )
+    })
+    .await;
+    release_scan_slot(&state);
+
+    match outcome {
+        Ok(Ok(scan)) => Ok(scan),
+        Ok(Err(ScanError::Cancelled)) => Err(CommandError::Cancelled),
+        Ok(Err(other)) => Err(CommandError::Internal(other.to_string())),
+        Err(join) => Err(CommandError::Internal(join.to_string())),
+    }
+}
+
+fn claim_scan_slot(state: &AppState) -> Result<CancelToken, CommandError> {
+    let cancel = CancelToken::new();
+    let mut slot = state
+        .scan_cancel
+        .lock()
+        .map_err(|e| CommandError::Internal(e.to_string()))?;
+    if slot.is_some() {
+        return Err(CommandError::Busy("a scan is already running".into()));
+    }
+    *slot = Some(cancel.clone());
+    Ok(cancel)
+}
+
+fn release_scan_slot(state: &AppState) {
+    if let Ok(mut slot) = state.scan_cancel.lock() {
+        *slot = None;
+    }
 }
 
 /// Cancels the running scan, if any. Returns whether a scan was running.

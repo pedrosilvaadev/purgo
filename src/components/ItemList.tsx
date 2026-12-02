@@ -13,6 +13,8 @@ export interface ListItem {
   name: string;
   note?: string | undefined;
   bytes: number;
+  /** Value of the optional extra column (see `detailLabel`). */
+  detail?: ReactNode;
   checked: boolean;
   disabled?: boolean;
   /** Warning icons (admin rights, app running...). */
@@ -24,6 +26,8 @@ export interface ListItem {
 export interface ItemListProps {
   items: readonly ListItem[];
   label: string;
+  /** Header of an extra column shown before the size, e.g. "Last access". */
+  detailLabel?: string | undefined;
   onToggle: (ids: readonly string[], checked: boolean) => void;
 }
 
@@ -33,7 +37,7 @@ const ROW_HEIGHT = 60;
  * Checkable list of items sorted by size, largest first. Virtualized: only the rows in view
  * are in the DOM, so lists with thousands of items stay fast (PLAN.md section 2).
  */
-export function ItemList({ items, label, onToggle }: ItemListProps) {
+export function ItemList({ items, label, detailLabel, onToggle }: ItemListProps) {
   const { t } = useTranslation();
   const locale = useLocale();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -67,6 +71,7 @@ export function ItemList({ items, label, onToggle }: ItemListProps) {
           aria-label={t("list.selectAll")}
         />
         <span className="flex-1">{t("list.name")}</span>
+        {detailLabel !== undefined && <span className="w-32">{detailLabel}</span>}
         <span className="w-24 text-right">{t("list.size")}</span>
         <span className="w-8" />
       </div>
@@ -107,6 +112,9 @@ export function ItemList({ items, label, onToggle }: ItemListProps) {
                   )}
                 </div>
                 {item.badges}
+                {detailLabel !== undefined && (
+                  <span className="w-32 text-[13px] text-muted tabular-nums">{item.detail}</span>
+                )}
                 <SizeBadge bytes={item.bytes} locale={locale} className="w-24" />
                 <span className="w-8">
                   {item.onOpen !== undefined && (

@@ -9,6 +9,7 @@ import { useApplyTheme } from "../features/theme/useApplyTheme";
 import { CleanDialog } from "../components/CleanDialog";
 import { CategoryList } from "../pages/CategoryList";
 import { ComingSoon } from "../pages/ComingSoon";
+import { LargeFiles } from "../pages/LargeFiles";
 import { Settings } from "../pages/Settings";
 import { SmartScan } from "../pages/SmartScan";
 import { Providers } from "./providers";
@@ -22,6 +23,8 @@ function Page({ channel }: { channel: ChannelId }) {
     case "apps":
     case "browsers":
       return <CategoryList group={channel} />;
+    case "largeFiles":
+      return <LargeFiles />;
     case "settings":
       return <Settings />;
     default:

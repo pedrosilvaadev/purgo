@@ -170,7 +170,7 @@ function Results() {
         destination="permanent"
         busy={cleaning}
         onClean={() => {
-          void prepare({ categories: chosen.map((r) => r.id) });
+          void prepare({ categories: chosen.map((r) => r.id) }, () => void startScan());
         }}
       />
     </div>

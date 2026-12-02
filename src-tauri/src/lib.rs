@@ -25,6 +25,7 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
         .commands(tauri_specta::collect_commands![
             commands::scan::scan_categories,
             commands::scan::cancel_scan,
+            commands::scan::find_large_files,
             commands::clean::build_clean_plan,
             commands::clean::execute_clean_plan,
             commands::clean::cancel_clean,
@@ -37,9 +38,14 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
         ])
         .typ::<scanner::categories::ScanProgress>()
         .typ::<commands::scan::ScanDone>()
+        .typ::<scanner::large_files::LargeFilesProgress>()
         .typ::<cleaner::CleanProgress>()
         .constant("SCAN_PROGRESS_EVENT", commands::scan::PROGRESS_EVENT)
         .constant("SCAN_DONE_EVENT", commands::scan::DONE_EVENT)
+        .constant(
+            "LARGE_FILES_PROGRESS_EVENT",
+            commands::scan::LARGE_FILES_PROGRESS_EVENT,
+        )
         .constant(
             "CLEAN_PROGRESS_EVENT",
             commands::clean::CLEAN_PROGRESS_EVENT,

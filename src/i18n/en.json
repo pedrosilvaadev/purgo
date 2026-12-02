@@ -248,5 +248,21 @@
     "notice": "Some categories in this group need administrator rights. Without them, protected files are skipped.",
     "relaunch": "Reopen as administrator",
     "failed": "Could not reopen as administrator."
+  },
+  "largeFiles": {
+    "minSize": "Minimum size",
+    "find": "Search",
+    "again": "Search again",
+    "scope": "Searches your user folder, without AppData, node_modules and .git.",
+    "scanning_one": "{{files}} files read · {{count}} large file found",
+    "scanning_other": "{{files}} files read · {{count}} large files found",
+    "lastAccess": "Last access",
+    "unknown": "Unknown",
+    "idleTitle": "Find the files that take the most space",
+    "idleDescription": "Pick a minimum size and click Search. Nothing is checked, and the files you pick go to the Recycle Bin.",
+    "emptyTitle": "No file above the minimum size",
+    "emptyDescription": "Try a smaller minimum size.",
+    "truncated_one": "Showing the {{shown}} largest of {{count}} file.",
+    "truncated_other": "Showing the {{shown}} largest of {{count}} files."
   }
 }

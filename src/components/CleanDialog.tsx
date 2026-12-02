@@ -179,8 +179,7 @@ function Result({ report }: { report: CleanReport }) {
 export function CleanDialog() {
   const { t } = useTranslation();
   const client = useQueryClient();
-  const { phase, plan, report, error, confirm, cancel, close } = useCleanStore();
-  const startScan = useScanStore((s) => s.startScan);
+  const { phase, plan, report, error, confirm, cancel, close, onFinished } = useCleanStore();
 
   if (phase === "idle" || phase === "planning") return null;
 
@@ -245,7 +244,7 @@ export function CleanDialog() {
     close();
     void client.invalidateQueries({ queryKey: queryKeys.diskUsage });
     // The sizes changed: scan again so the lists show what is left.
-    if (!report.dryRun) void startScan();
+    if (!report.dryRun) onFinished?.();
   };
   return (
     <Dialog

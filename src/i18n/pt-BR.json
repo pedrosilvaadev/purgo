@@ -248,5 +248,21 @@
     "notice": "Algumas categorias deste grupo precisam de permissão de administrador. Sem ela, os arquivos protegidos são pulados.",
     "relaunch": "Reabrir como administrador",
     "failed": "Não foi possível reabrir como administrador."
+  },
+  "largeFiles": {
+    "minSize": "Tamanho mínimo",
+    "find": "Procurar",
+    "again": "Procurar de novo",
+    "scope": "Procura na sua pasta de usuário, sem AppData, node_modules e .git.",
+    "scanning_one": "{{files}} arquivos lidos · {{count}} grande encontrado",
+    "scanning_other": "{{files}} arquivos lidos · {{count}} grandes encontrados",
+    "lastAccess": "Último acesso",
+    "unknown": "Desconhecido",
+    "idleTitle": "Encontre os arquivos que mais ocupam espaço",
+    "idleDescription": "Escolha o tamanho mínimo e clique em Procurar. Nada vem marcado, e os arquivos escolhidos vão para a Lixeira.",
+    "emptyTitle": "Nenhum arquivo acima do tamanho mínimo",
+    "emptyDescription": "Tente um tamanho mínimo menor.",
+    "truncated_one": "Mostrando os {{shown}} maiores de {{count}} arquivo.",
+    "truncated_other": "Mostrando os {{shown}} maiores de {{count}} arquivos."
   }
 }

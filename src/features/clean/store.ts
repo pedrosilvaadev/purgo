@@ -18,9 +18,11 @@ interface CleanState {
   progress: CleanProgress_Serialize | null;
   report: CleanReport | null;
   error: ErrorKind | null;
+  /** Refreshes the screen that started the cleanup (after a real, not simulated, run). */
+  onFinished: (() => void) | null;
 
   /** Asks the backend for a validated plan and opens the confirmation. */
-  prepare: (selection: CleanSelection_Deserialize) => Promise<void>;
+  prepare: (selection: CleanSelection_Deserialize, onFinished?: () => void) => Promise<void>;
   /** Runs the confirmed plan. Only the plan id goes back to the backend. */
   confirm: () => Promise<void>;
   /** Cancels the running cleanup; items already deleted stay deleted. */
@@ -39,9 +41,17 @@ export const useCleanStore = create<CleanState>()((set, get) => ({
   progress: null,
   report: null,
   error: null,
+  onFinished: null,
 
-  prepare: async (selection) => {
-    set({ phase: "planning", plan: null, report: null, progress: null, error: null });
+  prepare: async (selection, onFinished) => {
+    set({
+      phase: "planning",
+      plan: null,
+      report: null,
+      progress: null,
+      error: null,
+      onFinished: onFinished ?? null,
+    });
     try {
       const plan = await commands.buildCleanPlan(selection);
       set({ phase: "confirm", plan });
@@ -72,6 +82,6 @@ export const useCleanStore = create<CleanState>()((set, get) => ({
   },
 
   close: () => {
-    set({ phase: "idle", plan: null, progress: null, report: null, error: null });
+    set({ phase: "idle", plan: null, progress: null, report: null, error: null, onFinished: null });
   },
 }));
