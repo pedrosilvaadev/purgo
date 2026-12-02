@@ -36,6 +36,14 @@ roxmltree = "0.21.2"
 tauri-plugin-dialog = "2"
 tauri-plugin-notification = "2"
 
+# Each tests/*.rs file is its own binary: full debug info made target/ grow past 25 GB.
+# Line tables keep panic locations and backtraces readable.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
 # https://v2.tauri.app/concept/size/
 [profile.release]
 codegen-units = 1
