@@ -48,3 +48,6 @@ tempfile = "3.27.0"
 [[bench]]
 name = "dir_size"
 harness = false
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-cli = "2"

@@ -1,7 +1,8 @@
 use tauri::State;
 
-use super::{AppState, CommandError};
+use super::{AppState, CommandError, DryRunState};
 use crate::cancel::CancelToken;
+use crate::history::{plan_paths, HistoryEntry};
 use crate::plan::{self, CleanPlan, CleanSelection, PlanContext, PlanError};
 use crate::processes::ProcessSnapshot;
 
@@ -22,7 +23,7 @@ pub async fn build_clean_plan(
         .clone()
         .ok_or_else(|| CommandError::Environment("cannot build safety rules".into()))?;
     let catalog = state.catalog.clone();
-    let dry_run = state.dry_run.lock().map(|d| *d).unwrap_or(true);
+    let dry_run = state.dry_run.lock().map(|d| d.enabled).unwrap_or(true);
 
     let stored = tauri::async_runtime::spawn_blocking(move || {
         let processes = ProcessSnapshot::capture();
@@ -81,6 +82,8 @@ pub async fn execute_clean_plan(
         *slot = Some(cancel.clone());
     }
 
+    let verbose = state.verbose_log.lock().map(|v| *v).unwrap_or(false);
+    let paths = verbose.then(|| plan_paths(&plan));
     let emitter = app.clone();
     let outcome = tauri::async_runtime::spawn_blocking(move || {
         crate::cleaner::execute_plan(&plan, &crate::cleaner::WindowsOps, &cancel, &|progress| {
@@ -94,7 +97,39 @@ pub async fn execute_clean_plan(
     if let Ok(mut slot) = state.clean_cancel.lock() {
         *slot = None;
     }
-    outcome.map_err(|e| CommandError::Internal(e.to_string()))
+    let report = outcome.map_err(|e| CommandError::Internal(e.to_string()))?;
+
+    if let Some(history) = &state.history {
+        let entry = HistoryEntry::from_report(&report, std::time::SystemTime::now(), paths);
+        if let Err(err) = history.append(&entry) {
+            eprintln!("failed to write {}: {err}", history.path().display());
+        }
+    }
+    Ok(report)
+}
+
+/// Current simulation mode.
+#[tauri::command]
+#[specta::specta]
+pub fn get_dry_run(state: State<'_, AppState>) -> Result<DryRunState, CommandError> {
+    state
+        .dry_run
+        .lock()
+        .map(|d| *d)
+        .map_err(|e| CommandError::Internal(e.to_string()))
+}
+
+/// Turns simulation mode on or off for plans built from now on. When the app was started with
+/// `--dry-run` it stays on.
+#[tauri::command]
+#[specta::specta]
+pub fn set_dry_run(state: State<'_, AppState>, enabled: bool) -> Result<DryRunState, CommandError> {
+    let mut slot = state
+        .dry_run
+        .lock()
+        .map_err(|e| CommandError::Internal(e.to_string()))?;
+    *slot = slot.with_enabled(enabled);
+    Ok(*slot)
 }
 
 /// Cancels the running cleanup, if any. Items already deleted stay deleted.

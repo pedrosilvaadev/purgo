@@ -48,6 +48,13 @@ pnpm tauri dev      # run in development
 pnpm tauri build    # build the installers
 ```
 
+### Simulation mode and history
+
+Start the app with `--dry-run` (for a dev build: `src-tauri\target\debug\limpawin.exe --dry-run`)
+to simulate every cleanup: nothing is deleted and the report says "simulation". The same mode
+can be turned on in Settings. Every cleanup, simulated or not, adds one line to
+`%LOCALAPPDATA%\LimpaWin\history.jsonl` with the date, categories, bytes and destination.
+
 ## Screenshots
 
 Coming soon. They will live in [docs/screenshots](docs/screenshots).

@@ -26,6 +26,15 @@ export const commands = {
 	executeCleanPlan: (planId: string, options?: InvokeOptions) => __TAURI_INVOKE<CleanReport_Serialize>("execute_clean_plan", { planId }, options),
 	/**  Cancels the running cleanup, if any. Items already deleted stay deleted. */
 	cancelClean: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("cancel_clean", undefined, options),
+	/**  Current simulation mode. */
+	getDryRun: (options?: InvokeOptions) => __TAURI_INVOKE<DryRunState>("get_dry_run", undefined, options),
+	/**
+	 *  Turns simulation mode on or off for plans built from now on. When the app was started with
+	 *  `--dry-run` it stays on.
+	 */
+	setDryRun: (enabled: boolean, options?: InvokeOptions) => __TAURI_INVOKE<DryRunState>("set_dry_run", { enabled }, options),
+	/**  The most recent cleanups, newest first. */
+	getHistory: (limit: number, options?: InvokeOptions) => __TAURI_INVOKE<HistoryEntry_Serialize[]>("get_history", { limit }, options),
 };
 
 /* Constants */
@@ -202,7 +211,55 @@ export type CommandError = { kind: "cancelled" } | { kind: "busy"; message: stri
 
 export type Destination = "recycleBin" | "permanent";
 
+/**  Simulation mode (PLAN.md section 4, rule 10): plans built while it is on delete nothing. */
+export type DryRunState = {
+	enabled: boolean,
+	/**  Started with `--dry-run`: the mode stays on until the app is restarted without it. */
+	forcedByCli: boolean,
+};
+
 export type Group = "system" | "dev" | "apps" | "browsers";
+
+/**  One line of `history.jsonl`. */
+export type HistoryEntry = HistoryEntry_Serialize | HistoryEntry_Deserialize;
+
+/**  One line of `history.jsonl`. */
+export type HistoryEntry_Deserialize = {
+	/**  When the cleanup finished, in milliseconds since the Unix epoch. */
+	atMs: number,
+	planId: string,
+	categories: string[],
+	destination: Destination,
+	freedBytes: number,
+	recycledBytes: number,
+	freeSpaceDelta?: number,
+	deleted: number,
+	skippedTotal: number,
+	/**  The cleanup was a simulation: nothing was deleted. */
+	dryRun: boolean,
+	cancelled: boolean,
+	/**  Targets of the plan. Only present when the detailed log is on. */
+	paths?: string[] | null,
+};
+
+/**  One line of `history.jsonl`. */
+export type HistoryEntry_Serialize = {
+	/**  When the cleanup finished, in milliseconds since the Unix epoch. */
+	atMs: number,
+	planId: string,
+	categories: string[],
+	destination: Destination,
+	freedBytes: number,
+	recycledBytes: number,
+	freeSpaceDelta: number,
+	deleted: number,
+	skippedTotal: number,
+	/**  The cleanup was a simulation: nothing was deleted. */
+	dryRun: boolean,
+	cancelled: boolean,
+	/**  Targets of the plan. Only present when the detailed log is on. */
+	paths?: string[],
+};
 
 /**  One line of the plan summary shown to the user. */
 export type PlanItemSummary = PlanItemSummary_Serialize | PlanItemSummary_Deserialize;

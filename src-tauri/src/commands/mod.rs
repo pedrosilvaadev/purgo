@@ -1,6 +1,7 @@
 //! Thin Tauri command layer: validates input and calls the domain modules.
 
 pub mod clean;
+pub mod history;
 pub mod scan;
 
 use std::sync::{Arc, Mutex};
@@ -11,6 +12,7 @@ use specta::Type;
 use crate::cancel::CancelToken;
 use crate::categories::expand::EnvVars;
 use crate::categories::Catalog;
+use crate::history::History;
 use crate::plan::PlanStore;
 use crate::safety::{Authorizer, SafetyRoots};
 
@@ -23,19 +25,56 @@ pub struct AppState {
     pub env: Option<EnvVars>,
     pub authorizer: Option<Arc<Authorizer>>,
     pub plans: PlanStore,
-    pub dry_run: Mutex<bool>,
+    pub dry_run: Mutex<DryRunState>,
+    /// Write individual paths to the history (detailed log, off by default).
+    pub verbose_log: Mutex<bool>,
+    /// `None` when `%LOCALAPPDATA%` is unknown: cleanups still run but are not recorded.
+    pub history: Option<History>,
 }
 
 impl AppState {
-    pub fn new(catalog: Catalog, dry_run: bool) -> Self {
+    pub fn new(catalog: Catalog, dry_run: DryRunState) -> Self {
+        let env = EnvVars::from_process();
+        let history = env
+            .as_ref()
+            .map(|e| History::for_local_app_data(&e.local_app_data));
         Self {
             catalog: Arc::new(catalog),
             scan_cancel: Mutex::new(None),
             clean_cancel: Mutex::new(None),
-            env: EnvVars::from_process(),
+            env,
             authorizer: SafetyRoots::for_current_user().map(|r| Arc::new(Authorizer::new(r))),
             plans: PlanStore::default(),
             dry_run: Mutex::new(dry_run),
+            verbose_log: Mutex::new(false),
+            history,
+        }
+    }
+}
+
+/// Simulation mode (PLAN.md section 4, rule 10): plans built while it is on delete nothing.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct DryRunState {
+    pub enabled: bool,
+    /// Started with `--dry-run`: the mode stays on until the app is restarted without it.
+    pub forced_by_cli: bool,
+}
+
+impl DryRunState {
+    /// State for an app started with `--dry-run`.
+    pub fn forced() -> Self {
+        Self {
+            enabled: true,
+            forced_by_cli: true,
+        }
+    }
+
+    /// Applies the Settings toggle. The command-line flag cannot be turned off from the UI.
+    pub fn with_enabled(self, enabled: bool) -> Self {
+        Self {
+            enabled: enabled || self.forced_by_cli,
+            ..self
         }
     }
 }
@@ -55,4 +94,23 @@ pub enum CommandError {
     Plan(String),
     #[error("internal: {0}")]
     Internal(String),
+}
+
+#[cfg(test)]
+mod tests {
+    use super::DryRunState;
+
+    #[test]
+    fn settings_toggle_switches_dry_run() {
+        let state = DryRunState::default().with_enabled(true);
+        assert!(state.enabled);
+        assert!(!state.with_enabled(false).enabled);
+    }
+
+    #[test]
+    fn command_line_flag_cannot_be_turned_off() {
+        let state = DryRunState::forced().with_enabled(false);
+        assert!(state.enabled);
+        assert!(state.forced_by_cli);
+    }
 }

@@ -4,13 +4,14 @@ pub mod cancel;
 pub mod categories;
 pub mod cleaner;
 pub mod commands;
+pub mod history;
 pub mod plan;
 pub mod processes;
 pub mod recycle_bin;
 pub mod safety;
 pub mod scanner;
 
-use commands::AppState;
+use commands::{AppState, DryRunState};
 
 /// Path of the generated TypeScript bindings, relative to `src-tauri/`.
 pub const BINDINGS_PATH: &str = "../src/lib/bindings.ts";
@@ -25,6 +26,9 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::clean::build_clean_plan,
             commands::clean::execute_clean_plan,
             commands::clean::cancel_clean,
+            commands::clean::get_dry_run,
+            commands::clean::set_dry_run,
+            commands::history::get_history,
         ])
         .typ::<scanner::categories::ScanProgress>()
         .typ::<commands::scan::ScanDone>()
@@ -58,10 +62,19 @@ pub fn run() {
 
     let result = tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .manage(AppState::new(catalog, false))
+        .plugin(tauri_plugin_cli::init())
+        .manage(AppState::new(catalog, DryRunState::default()))
         .invoke_handler(builder.invoke_handler())
         .setup(move |app| {
             builder.mount_events(app);
+            if dry_run_flag(app) {
+                let state = tauri::Manager::state::<AppState>(app);
+                let mut dry_run = state
+                    .dry_run
+                    .lock()
+                    .map_err(|e| std::io::Error::other(e.to_string()))?;
+                *dry_run = DryRunState::forced();
+            }
             Ok(())
         })
         .run(tauri::generate_context!());
@@ -69,5 +82,21 @@ pub fn run() {
     if let Err(err) = result {
         eprintln!("LimpaWin failed to start: {err}");
         std::process::exit(1);
+    }
+}
+
+/// Whether the app was started with `--dry-run` (PLAN.md section 4, rule 10).
+fn dry_run_flag(app: &tauri::App) -> bool {
+    use tauri_plugin_cli::CliExt;
+
+    match app.cli().matches() {
+        Ok(matches) => matches
+            .args
+            .get("dry-run")
+            .is_some_and(|arg| arg.occurrences > 0),
+        Err(err) => {
+            eprintln!("cannot read command-line arguments: {err}");
+            false
+        }
     }
 }
