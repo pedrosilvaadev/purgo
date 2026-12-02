@@ -12,6 +12,7 @@ import { ComingSoon } from "../pages/ComingSoon";
 import { Duplicates } from "../pages/Duplicates";
 import { LargeFiles } from "../pages/LargeFiles";
 import { NodeModules } from "../pages/NodeModules";
+import { RecycleBin } from "../pages/RecycleBin";
 import { Settings } from "../pages/Settings";
 import { SpaceLens } from "../pages/SpaceLens";
 import { SmartScan } from "../pages/SmartScan";
@@ -34,6 +35,8 @@ function Page({ channel }: { channel: ChannelId }) {
       return <Duplicates />;
     case "spaceLens":
       return <SpaceLens />;
+    case "recycleBin":
+      return <RecycleBin />;
     case "settings":
       return <Settings />;
     default:

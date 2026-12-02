@@ -36,6 +36,7 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::clean::set_dry_run,
             commands::history::get_history,
             commands::disk::get_disk_usage,
+            commands::disk::get_recycle_bin,
             commands::elevation::is_elevated,
             commands::elevation::relaunch_as_admin,
         ])

@@ -33,3 +33,19 @@ fn query() -> Option<(u64, u64)> {
 fn query() -> Option<(u64, u64)> {
     None
 }
+
+/// Size and item count of the Recycle Bin of all drives.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct RecycleBinUsage {
+    #[specta(type = specta_typescript::Number)]
+    pub bytes: u64,
+    #[specta(type = specta_typescript::Number)]
+    pub items: u64,
+}
+
+impl RecycleBinUsage {
+    pub fn read(probe: &dyn RecycleBinProbe) -> Option<Self> {
+        probe.size().map(|(bytes, items)| Self { bytes, items })
+    }
+}

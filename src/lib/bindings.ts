@@ -61,6 +61,8 @@ export const commands = {
 	getHistory: (limit: number, options?: InvokeOptions) => __TAURI_INVOKE<HistoryEntry_Serialize[]>("get_history", { limit }, options),
 	/**  Total and free space of the system drive, for the header bar. */
 	getDiskUsage: (options?: InvokeOptions) => __TAURI_INVOKE<DiskUsage>("get_disk_usage", undefined, options),
+	/**  Size and item count of the Recycle Bin. Read-only: emptying goes through the clean plan. */
+	getRecycleBin: (options?: InvokeOptions) => __TAURI_INVOKE<RecycleBinUsage>("get_recycle_bin", undefined, options),
 	/**  Whether the app already runs as administrator. */
 	isElevated: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("is_elevated", undefined, options),
 	/**
@@ -529,6 +531,12 @@ export type PlanWarning_Serialize = {
 	code: WarningCode,
 	categoryId: string | null,
 	detail: string | null,
+};
+
+/**  Size and item count of the Recycle Bin of all drives. */
+export type RecycleBinUsage = {
+	bytes: number,
+	items: number,
 };
 
 export type ScanDone = {

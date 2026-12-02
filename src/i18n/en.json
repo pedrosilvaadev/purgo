@@ -305,5 +305,16 @@
     "share": "{{percent}}% of this folder",
     "idleTitle": "See what takes up the disk",
     "idleDescription": "Pick the user folder or the whole drive. Click a slice or a name to open the folder. Nothing is deleted here."
+  },
+  "recycleBinPage": {
+    "loading": "Reading the Recycle Bin…",
+    "error": "Could not read the Recycle Bin",
+    "items_one": "{{formatted}} item in the Recycle Bin",
+    "items_other": "{{formatted}} items in the Recycle Bin",
+    "warning": "Emptying deletes these items for good: they can no longer be restored.",
+    "emptyTitle": "The Recycle Bin is empty",
+    "emptyDescription": "There is nothing to empty right now.",
+    "refresh": "Refresh",
+    "empty": "Empty Recycle Bin"
   }
 }

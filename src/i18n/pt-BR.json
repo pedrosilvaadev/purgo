@@ -305,5 +305,16 @@
     "share": "{{percent}}% desta pasta",
     "idleTitle": "Veja o que ocupa o disco",
     "idleDescription": "Escolha a pasta do usuário ou o disco inteiro. Clique numa fatia ou num nome para entrar na pasta. Nada é apagado aqui."
+  },
+  "recycleBinPage": {
+    "loading": "Lendo a Lixeira…",
+    "error": "Não foi possível ler a Lixeira",
+    "items_one": "{{formatted}} item na Lixeira",
+    "items_other": "{{formatted}} itens na Lixeira",
+    "warning": "Esvaziar apaga esses itens para sempre: eles não poderão mais ser restaurados.",
+    "emptyTitle": "A Lixeira está vazia",
+    "emptyDescription": "Não há nada para esvaziar agora.",
+    "refresh": "Atualizar",
+    "empty": "Esvaziar Lixeira"
   }
 }
