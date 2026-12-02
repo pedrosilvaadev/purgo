@@ -1,0 +1,208 @@
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { Shell } from "../app/App";
+import { HOLD_MS } from "../components/HoldButton";
+import { useCleanStore } from "../features/clean/store";
+import { useNavigation } from "../features/navigation/store";
+import { defaultSelection, useScanStore } from "../features/scan/store";
+import { useLanguageStore } from "../i18n";
+import { sampleResults } from "../test/fixtures";
+import { GB, mockBackend, renderWithProviders } from "../test/utils";
+
+const plan = {
+  id: "plan-1",
+  items: [
+    {
+      categoryId: "npm",
+      nameKey: "category.npm.name",
+      path: null,
+      mode: "contents",
+      bytes: 3 * GB,
+      files: 10,
+      destination: "permanent",
+      denied: 0,
+    },
+  ],
+  totalBytes: 3 * GB,
+  destination: "permanent",
+  warnings: [{ code: "appRunning", categoryId: "npm", detail: "node" }],
+  dryRun: false,
+  expiresInSecs: 600,
+};
+
+const report = {
+  planId: "plan-1",
+  freedBytes: 3 * GB,
+  recycledBytes: 0,
+  freeSpaceDelta: 3 * GB,
+  deleted: 1200,
+  skipped: [
+    {
+      categoryId: "npm",
+      path: "C:\\Users\\me\\AppData\\Local\\npm-cache\\_cacache\\lock",
+      kind: "locked",
+      message: "sharing violation",
+    },
+  ],
+  skippedTotal: 1,
+  dryRun: false,
+  cancelled: false,
+  categories: ["npm"],
+  destination: "permanent",
+};
+
+let calls: { cmd: string; args: Record<string, unknown> }[] = [];
+
+beforeEach(() => {
+  calls = [];
+  useLanguageStore.getState().setPreference("en");
+  const results = sampleResults();
+  useScanStore.setState({
+    status: "done",
+    results,
+    selected: defaultSelection(results, false),
+    progress: {},
+    error: null,
+    catalogErrors: [],
+  });
+  useCleanStore.getState().close();
+  useNavigation.setState({ channel: "dev" });
+  const record =
+    (cmd: string, result: unknown) =>
+    (args: Record<string, unknown>): unknown => {
+      calls.push({ cmd, args });
+      return result;
+    };
+  mockBackend({
+    get_disk_usage: record("get_disk_usage", {
+      drive: "C:",
+      totalBytes: 500 * GB,
+      freeBytes: 100 * GB,
+    }),
+    get_dry_run: record("get_dry_run", { enabled: false, forcedByCli: false }),
+    build_clean_plan: record("build_clean_plan", plan),
+    execute_clean_plan: record("execute_clean_plan", report),
+    scan_categories: record("scan_categories", sampleResults()),
+  });
+});
+
+describe("category list", () => {
+  it("lists the group's categories largest first with notes and warnings", () => {
+    renderWithProviders(<Shell />);
+    const list = screen.getByRole("list", { name: "Development" });
+    const rows = within(list).getAllByRole("listitem");
+    expect(
+      rows.map((r) => within(r).getAllByRole("checkbox")[0]?.getAttribute("aria-label")),
+    ).toEqual(["npm cache", "NuGet packages"]);
+    expect(within(rows[1] as HTMLElement).getByText(/Review first/)).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "npm cache" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "NuGet packages" })).not.toBeChecked();
+  });
+
+  it("marks admin-only and blocked categories", () => {
+    useNavigation.setState({ channel: "system" });
+    renderWithProviders(<Shell />);
+    expect(screen.getByRole("img", { name: "Needs administrator rights." })).toBeInTheDocument();
+    act(() => {
+      useNavigation.setState({ channel: "apps" });
+    });
+    expect(
+      screen.getByRole("img", { name: "Code is open: files in use will be skipped." }),
+    ).toBeInTheDocument();
+  });
+
+  it("updates the footer when the selection changes, including select all", async () => {
+    renderWithProviders(<Shell />);
+    const summary = () => screen.getByText(/Selected:/).closest("p");
+    expect(summary()).toHaveTextContent("Selected: 3 GB (1 item) · Destination: Permanent");
+
+    await userEvent.click(screen.getByRole("checkbox", { name: "NuGet packages" }));
+    expect(summary()).toHaveTextContent("Selected: 4 GB (2 items)");
+
+    const all = screen.getByRole("checkbox", { name: "Select all" });
+    expect(all).toBeChecked();
+    await userEvent.click(all);
+    expect(summary()).toHaveTextContent("Selected: 0 B (0 items)");
+    expect(screen.getByRole("button", { name: "Clean" })).toBeDisabled();
+  });
+
+  it("asks to analyze first when there is no scan", () => {
+    useScanStore.setState({ status: "idle", results: [] });
+    renderWithProviders(<Shell />);
+    expect(screen.getByText("Not analyzed yet")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Analyze" })).toBeInTheDocument();
+  });
+});
+
+describe("clean flow", () => {
+  it("builds a plan from the selection, requires a hold, and reports the result", async () => {
+    renderWithProviders(<Shell />);
+    await userEvent.click(screen.getByRole("button", { name: "Clean" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Confirm cleanup" });
+    expect(calls.find((c) => c.cmd === "build_clean_plan")?.args).toEqual({
+      selection: { categories: ["npm"] },
+    });
+    expect(within(dialog).getByText(/will be deleted permanently/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/node is open/)).toBeInTheDocument();
+
+    const hold = within(dialog).getByRole("button", { name: "Hold to delete permanently" });
+    await userEvent.click(hold);
+    expect(calls.some((c) => c.cmd === "execute_clean_plan")).toBe(false);
+
+    fireEvent.pointerDown(hold);
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, HOLD_MS + 50));
+    });
+
+    const result = await screen.findByRole("dialog", { name: "Cleanup finished" });
+    expect(calls.find((c) => c.cmd === "execute_clean_plan")?.args).toEqual({ planId: "plan-1" });
+    expect(within(result).getByText("3 GB freed")).toBeInTheDocument();
+    expect(within(result).getByText("1,200 files removed")).toBeInTheDocument();
+    expect(within(result).getByText("1 item skipped")).toBeInTheDocument();
+    expect(within(result).getByText("In use by another program")).toBeInTheDocument();
+
+    const scans = calls.filter((c) => c.cmd === "scan_categories").length;
+    await userEvent.click(within(result).getByRole("button", { name: "Done" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(calls.filter((c) => c.cmd === "scan_categories").length).toBe(scans + 1);
+    });
+  });
+
+  it("Esc closes the confirmation without cleaning", async () => {
+    renderWithProviders(<Shell />);
+    await userEvent.click(screen.getByRole("button", { name: "Clean" }));
+    await screen.findByRole("dialog", { name: "Confirm cleanup" });
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(calls.some((c) => c.cmd === "execute_clean_plan")).toBe(false);
+  });
+
+  it("labels simulations and uses a plain button for the Recycle Bin", async () => {
+    const onExecute = vi.fn(() => ({ ...report, dryRun: true, destination: "recycleBin" }));
+    mockBackend({
+      get_disk_usage: () => ({ drive: "C:", totalBytes: 500 * GB, freeBytes: 100 * GB }),
+      get_dry_run: () => ({ enabled: true, forcedByCli: false }),
+      build_clean_plan: () => ({
+        ...plan,
+        destination: "recycleBin",
+        dryRun: true,
+        warnings: [],
+        items: plan.items.map((i) => ({ ...i, destination: "recycleBin" })),
+      }),
+      execute_clean_plan: onExecute,
+    });
+    renderWithProviders(<Shell />);
+    await userEvent.click(screen.getByRole("button", { name: "Clean" }));
+    const dialog = await screen.findByRole("dialog", { name: "Confirm cleanup" });
+    expect(
+      within(dialog).getByText("Simulation mode: nothing will be deleted."),
+    ).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Simulate" }));
+    const result = await screen.findByRole("dialog", { name: "Simulation finished" });
+    expect(within(result).getByText("3 GB would be freed")).toBeInTheDocument();
+    expect(onExecute).toHaveBeenCalledTimes(1);
+  });
+});

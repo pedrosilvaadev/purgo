@@ -192,5 +192,56 @@
     "review": "Revisar {{group}}",
     "catalogErrors_one": "{{count}} categoria do catálogo é inválida e ficou de fora.",
     "catalogErrors_other": "{{count}} categorias do catálogo são inválidas e ficaram de fora."
+  },
+  "list": {
+    "selectAll": "Selecionar todas",
+    "name": "Nome",
+    "size": "Tamanho",
+    "showInExplorer": "Mostrar no Explorador",
+    "showInExplorerFor": "Mostrar {{name}} no Explorador",
+    "notScannedTitle": "Ainda não analisado",
+    "notScannedDescription": "Rode a análise para ver quanto cada categoria ocupa. Nada é apagado.",
+    "emptyTitle": "Nada para limpar aqui",
+    "emptyDescription": "Nenhuma categoria deste grupo tem arquivos para remover agora."
+  },
+  "footer": {
+    "selected": "Selecionado:",
+    "items_one": "{{count}} item",
+    "items_other": "{{count}} itens",
+    "destination": "Destino:",
+    "clean": "Limpar"
+  },
+  "confirm": {
+    "title": "Confirmar limpeza",
+    "leadPermanent": "{{size}} serão apagados de vez. Não dá para recuperar pela Lixeira.",
+    "leadRecycle": "{{size}} serão enviados para a Lixeira. Você pode restaurar por lá.",
+    "total": "Total",
+    "holdHint": "Segure o botão por 1,5 s (ou Espaço/Enter). Esc cancela.",
+    "holdDelete": "Segure para apagar de vez",
+    "holdSimulate": "Segure para simular",
+    "moveToRecycle": "Mover para a Lixeira",
+    "simulateRecycle": "Simular",
+    "simulation": "Modo simulação: nada será apagado."
+  },
+  "clean": {
+    "title": "Limpando…",
+    "running": "{{size}} liberados até agora",
+    "progress": "Progresso da limpeza",
+    "failedTitle": "Não foi possível limpar"
+  },
+  "result": {
+    "title": "Limpeza concluída",
+    "titleSimulation": "Simulação concluída",
+    "freed": "{{size}} liberados",
+    "wouldFree": "{{size}} seriam liberados",
+    "deleted_one": "{{formatted}} arquivo removido",
+    "deleted_other": "{{formatted}} arquivos removidos",
+    "recycled": "{{size}} enviados para a Lixeira (o espaço volta quando ela for esvaziada)",
+    "cancelled": "Cancelado: o que já tinha sido apagado continua apagado.",
+    "skipped_one": "{{count}} item pulado",
+    "skipped_other": "{{count}} itens pulados",
+    "moreSkipped_one": "E mais {{count}} item que não aparece na lista.",
+    "moreSkipped_other": "E mais {{count}} itens que não aparecem na lista.",
+    "done": "Concluir"
   }
 }

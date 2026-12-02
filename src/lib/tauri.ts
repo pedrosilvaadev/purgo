@@ -4,7 +4,7 @@ import {
   SCAN_DONE_EVENT,
   SCAN_PROGRESS_EVENT,
   commands,
-  type CleanProgress,
+  type CleanProgress_Serialize,
   type CommandError,
   type ScanDone,
   type ScanProgress,
@@ -28,7 +28,7 @@ export function errorKind(error: unknown): ErrorKind {
 export interface EventPayloads {
   [SCAN_PROGRESS_EVENT]: ScanProgress;
   [SCAN_DONE_EVENT]: ScanDone;
-  [CLEAN_PROGRESS_EVENT]: CleanProgress;
+  [CLEAN_PROGRESS_EVENT]: CleanProgress_Serialize;
 }
 
 /** Subscribes to a backend event and passes only its payload. */

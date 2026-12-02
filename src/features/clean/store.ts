@@ -1,0 +1,77 @@
+import { create } from "zustand";
+import {
+  CLEAN_PROGRESS_EVENT,
+  type CleanPlan_Serialize,
+  type CleanProgress_Serialize,
+  type CleanReport_Serialize,
+  type CleanSelection_Deserialize,
+} from "../../lib/bindings";
+import { commands, errorKind, onEvent, type ErrorKind } from "../../lib/tauri";
+
+export type CleanPlan = CleanPlan_Serialize;
+export type CleanReport = CleanReport_Serialize;
+export type CleanPhase = "idle" | "planning" | "confirm" | "cleaning" | "result" | "error";
+
+interface CleanState {
+  phase: CleanPhase;
+  plan: CleanPlan | null;
+  progress: CleanProgress_Serialize | null;
+  report: CleanReport | null;
+  error: ErrorKind | null;
+
+  /** Asks the backend for a validated plan and opens the confirmation. */
+  prepare: (selection: CleanSelection_Deserialize) => Promise<void>;
+  /** Runs the confirmed plan. Only the plan id goes back to the backend. */
+  confirm: () => Promise<void>;
+  /** Cancels the running cleanup; items already deleted stay deleted. */
+  cancel: () => Promise<void>;
+  /** Closes the dialog. */
+  close: () => void;
+}
+
+/**
+ * The cleanup flow of PLAN.md section 3: plan → confirmation → execution → report. The UI
+ * never sends paths to delete, only the selection (to build a plan) and the plan id.
+ */
+export const useCleanStore = create<CleanState>()((set, get) => ({
+  phase: "idle",
+  plan: null,
+  progress: null,
+  report: null,
+  error: null,
+
+  prepare: async (selection) => {
+    set({ phase: "planning", plan: null, report: null, progress: null, error: null });
+    try {
+      const plan = await commands.buildCleanPlan(selection);
+      set({ phase: "confirm", plan });
+    } catch (error) {
+      set({ phase: "error", error: errorKind(error) });
+    }
+  },
+
+  confirm: async () => {
+    const { plan, phase } = get();
+    if (plan === null || phase !== "confirm") return;
+    set({ phase: "cleaning", progress: null });
+    const unlisten = await onEvent(CLEAN_PROGRESS_EVENT, (progress) => {
+      set({ progress });
+    });
+    try {
+      const report = await commands.executeCleanPlan(plan.id);
+      set({ phase: "result", report });
+    } catch (error) {
+      set({ phase: "error", error: errorKind(error) });
+    } finally {
+      unlisten();
+    }
+  },
+
+  cancel: async () => {
+    await commands.cancelClean();
+  },
+
+  close: () => {
+    set({ phase: "idle", plan: null, progress: null, report: null, error: null });
+  },
+}));

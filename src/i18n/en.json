@@ -192,5 +192,56 @@
     "review": "Review {{group}}",
     "catalogErrors_one": "{{count}} catalog category is invalid and was left out.",
     "catalogErrors_other": "{{count}} catalog categories are invalid and were left out."
+  },
+  "list": {
+    "selectAll": "Select all",
+    "name": "Name",
+    "size": "Size",
+    "showInExplorer": "Show in Explorer",
+    "showInExplorerFor": "Show {{name}} in Explorer",
+    "notScannedTitle": "Not analyzed yet",
+    "notScannedDescription": "Run the analysis to see how much each category takes. Nothing is deleted.",
+    "emptyTitle": "Nothing to clean here",
+    "emptyDescription": "No category in this group has files to remove right now."
+  },
+  "footer": {
+    "selected": "Selected:",
+    "items_one": "{{count}} item",
+    "items_other": "{{count}} items",
+    "destination": "Destination:",
+    "clean": "Clean"
+  },
+  "confirm": {
+    "title": "Confirm cleanup",
+    "leadPermanent": "{{size}} will be deleted permanently. It cannot be restored from the Recycle Bin.",
+    "leadRecycle": "{{size}} will be moved to the Recycle Bin. You can restore it from there.",
+    "total": "Total",
+    "holdHint": "Hold the button for 1.5 s (or Space/Enter). Esc cancels.",
+    "holdDelete": "Hold to delete permanently",
+    "holdSimulate": "Hold to simulate",
+    "moveToRecycle": "Move to Recycle Bin",
+    "simulateRecycle": "Simulate",
+    "simulation": "Simulation mode: nothing will be deleted."
+  },
+  "clean": {
+    "title": "Cleaning…",
+    "running": "{{size}} freed so far",
+    "progress": "Cleanup progress",
+    "failedTitle": "Could not clean"
+  },
+  "result": {
+    "title": "Cleanup finished",
+    "titleSimulation": "Simulation finished",
+    "freed": "{{size}} freed",
+    "wouldFree": "{{size}} would be freed",
+    "deleted_one": "{{formatted}} file removed",
+    "deleted_other": "{{formatted}} files removed",
+    "recycled": "{{size}} moved to the Recycle Bin (the space comes back when it is emptied)",
+    "cancelled": "Cancelled: what was already deleted stays deleted.",
+    "skipped_one": "{{count}} item skipped",
+    "skipped_other": "{{count}} items skipped",
+    "moreSkipped_one": "And {{count}} more item not shown in the list.",
+    "moreSkipped_other": "And {{count}} more items not shown in the list.",
+    "done": "Done"
   }
 }

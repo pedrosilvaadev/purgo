@@ -6,6 +6,8 @@ import type { ChannelId } from "../features/navigation/channels";
 import { useNavigation } from "../features/navigation/store";
 import { useChannelShortcuts } from "../features/navigation/useChannelShortcuts";
 import { useApplyTheme } from "../features/theme/useApplyTheme";
+import { CleanDialog } from "../components/CleanDialog";
+import { CategoryList } from "../pages/CategoryList";
 import { ComingSoon } from "../pages/ComingSoon";
 import { Settings } from "../pages/Settings";
 import { SmartScan } from "../pages/SmartScan";
@@ -15,6 +17,11 @@ function Page({ channel }: { channel: ChannelId }) {
   switch (channel) {
     case "smartScan":
       return <SmartScan />;
+    case "system":
+    case "dev":
+    case "apps":
+    case "browsers":
+      return <CategoryList group={channel} />;
     case "settings":
       return <Settings />;
     default:
@@ -42,6 +49,7 @@ export function Shell() {
         <main className="min-h-0 flex-1 overflow-auto">
           <Page channel={channel} />
         </main>
+        <CleanDialog />
       </div>
     </div>
   );

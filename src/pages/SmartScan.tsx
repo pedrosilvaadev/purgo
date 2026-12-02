@@ -4,6 +4,8 @@ import { ChevronRightIcon, SparkleIcon, WarningIcon } from "../components/icons"
 import { MAIN_CHANNELS } from "../features/navigation/channels";
 import { useNavigation } from "../features/navigation/store";
 import { CATALOG, GROUPS } from "../features/scan/catalog";
+import { SelectionFooter } from "../components/SelectionFooter";
+import { useCleanStore } from "../features/clean/store";
 import { useScanStore, type CategoryResult } from "../features/scan/store";
 import { dataKey, useLocale } from "../i18n";
 import type { Group } from "../lib/bindings";
@@ -131,31 +133,46 @@ function GroupCard({ group, results }: { group: Group; results: CategoryResult[]
 function Results() {
   const { t } = useTranslation();
   const locale = useLocale();
-  const { results, catalogErrors, startScan } = useScanStore();
+  const { results, catalogErrors, startScan, selected } = useScanStore();
+  const prepare = useCleanStore((s) => s.prepare);
+  const cleaning = useCleanStore((s) => s.phase !== "idle");
   const total = results.reduce((sum, r) => sum + r.bytes, 0);
+  const chosen = results.filter((r) => selected.has(r.id));
+  const chosenBytes = chosen.reduce((sum, r) => sum + r.bytes, 0);
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-5 p-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-muted">{t("smartScan.recoverable")}</p>
-          <p className="font-display text-4xl font-semibold tabular-nums" aria-live="polite">
-            {formatSize(total, locale)}
-          </p>
+    <div className="flex min-h-full flex-col">
+      <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-5 p-6">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-muted">{t("smartScan.recoverable")}</p>
+            <p className="font-display text-4xl font-semibold tabular-nums" aria-live="polite">
+              {formatSize(total, locale)}
+            </p>
+          </div>
+          <Button onClick={() => void startScan()}>{t("smartScan.again")}</Button>
         </div>
-        <Button onClick={() => void startScan()}>{t("smartScan.again")}</Button>
+        {catalogErrors.length > 0 && (
+          <p className="flex items-center gap-2 rounded-control bg-warning-soft px-3 py-2 text-warning">
+            <WarningIcon size={16} />
+            {t("smartScan.catalogErrors", { count: catalogErrors.length })}
+          </p>
+        )}
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {GROUPS.map((group) => (
+            <GroupCard key={group} group={group} results={results} />
+          ))}
+        </div>
       </div>
-      {catalogErrors.length > 0 && (
-        <p className="flex items-center gap-2 rounded-control bg-warning-soft px-3 py-2 text-warning">
-          <WarningIcon size={16} />
-          {t("smartScan.catalogErrors", { count: catalogErrors.length })}
-        </p>
-      )}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {GROUPS.map((group) => (
-          <GroupCard key={group} group={group} results={results} />
-        ))}
-      </div>
+      <SelectionFooter
+        bytes={chosenBytes}
+        count={chosen.length}
+        destination="permanent"
+        busy={cleaning}
+        onClean={() => {
+          void prepare({ categories: chosen.map((r) => r.id) });
+        }}
+      />
     </div>
   );
 }
