@@ -12,6 +12,7 @@ pub mod processes;
 pub mod recycle_bin;
 pub mod safety;
 pub mod scanner;
+pub mod startup;
 
 use commands::{AppState, DryRunState};
 
@@ -37,6 +38,8 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::history::get_history,
             commands::disk::get_disk_usage,
             commands::disk::get_recycle_bin,
+            commands::startup::list_startup_items,
+            commands::startup::set_startup_enabled,
             commands::elevation::is_elevated,
             commands::elevation::relaunch_as_admin,
         ])

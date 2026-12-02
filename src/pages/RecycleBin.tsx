@@ -65,7 +65,7 @@ export function RecycleBin() {
       )}
       <div className="flex gap-3">
         <Button onClick={() => void usage.refetch()} disabled={usage.isFetching}>
-          {t("recycleBinPage.refresh")}
+          {t("common.refresh")}
         </Button>
         {!empty && (
           <Button

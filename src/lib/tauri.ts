@@ -55,4 +55,5 @@ export const queryKeys = {
   dryRun: ["dry-run"] as const,
   elevated: ["elevated"] as const,
   recycleBin: ["recycle-bin"] as const,
+  startup: ["startup"] as const,
 };

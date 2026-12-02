@@ -2209,6 +2209,7 @@ dependencies = [
  "dunce",
  "insta",
  "rayon",
+ "roxmltree",
  "serde",
  "serde_json",
  "specta",
@@ -2224,6 +2225,7 @@ dependencies = [
  "trash",
  "uuid",
  "windows 0.62.2",
+ "winreg",
 ]
 
 [[package]]
@@ -3170,6 +3172,15 @@ dependencies = [
  "wasm-bindgen-futures",
  "wasm-streams",
  "web-sys",
+]
+
+[[package]]
+name = "roxmltree"
+version = "0.21.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9da7f59328b09405b181fee1018925fad50f157afb43c0c0f5c522c256dd5907"
+dependencies = [
+ "memchr",
 ]
 
 [[package]]

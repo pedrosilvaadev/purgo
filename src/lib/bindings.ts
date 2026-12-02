@@ -63,6 +63,13 @@ export const commands = {
 	getDiskUsage: (options?: InvokeOptions) => __TAURI_INVOKE<DiskUsage>("get_disk_usage", undefined, options),
 	/**  Size and item count of the Recycle Bin. Read-only: emptying goes through the clean plan. */
 	getRecycleBin: (options?: InvokeOptions) => __TAURI_INVOKE<RecycleBinUsage>("get_recycle_bin", undefined, options),
+	/**  Every startup item: Run keys, Startup folders and logon tasks. Read-only. */
+	listStartupItems: (options?: InvokeOptions) => __TAURI_INVOKE<StartupItem[]>("list_startup_items", undefined, options),
+	/**
+	 *  Enables or disables a startup item through its `StartupApproved` value (reversible; the entry
+	 *  itself is never changed). In simulation mode nothing is written.
+	 */
+	setStartupEnabled: (id: string, enabled: boolean, options?: InvokeOptions) => __TAURI_INVOKE<StartupToggle>("set_startup_enabled", { id, enabled }, options),
 	/**  Whether the app already runs as administrator. */
 	isElevated: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("is_elevated", undefined, options),
 	/**
@@ -575,6 +582,41 @@ export type SkipReason_Serialize = {
 	path: string | null,
 	kind: SkipKind,
 	message: string,
+};
+
+export type StartupItem = {
+	/**  `<source>:<name>`, stable between calls. */
+	id: string,
+	/**  Registry value name, file name, or task path. */
+	name: string,
+	/**  Command line, shortcut path, or task action. */
+	command: string,
+	source: StartupSource,
+	enabled: boolean,
+	/**  The program it starts no longer exists. Only set when that is certain. */
+	orphan: boolean,
+	/**  The app can enable or disable it right now. */
+	canToggle: boolean,
+};
+
+export type StartupSource = 
+/**  `HKCU\...\CurrentVersion\Run` */
+"runUser" | 
+/**  `HKLM\...\CurrentVersion\Run` */
+"runMachine" | 
+/**  `HKLM\SOFTWARE\WOW6432Node\...\CurrentVersion\Run` (32-bit programs) */
+"runMachine32" | 
+/**  The user's Startup folder. */
+"folderUser" | 
+/**  The Startup folder of all users. */
+"folderCommon" | 
+/**  A scheduled task with a logon trigger. */
+"task";
+
+export type StartupToggle = {
+	items: StartupItem[],
+	/**  Simulation mode was on: nothing was written. */
+	simulated: boolean,
 };
 
 export type TreeNode = TreeNode_Serialize | TreeNode_Deserialize;

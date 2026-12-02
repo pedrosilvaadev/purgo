@@ -176,7 +176,8 @@
   },
   "common": {
     "cancel": "Cancelar",
-    "close": "Fechar"
+    "close": "Fechar",
+    "refresh": "Atualizar"
   },
   "smartScan": {
     "heroTitle": "Descubra quanto espaço dá para recuperar",
@@ -314,7 +315,30 @@
     "warning": "Esvaziar apaga esses itens para sempre: eles não poderão mais ser restaurados.",
     "emptyTitle": "A Lixeira está vazia",
     "emptyDescription": "Não há nada para esvaziar agora.",
-    "refresh": "Atualizar",
     "empty": "Esvaziar Lixeira"
+  },
+  "startup": {
+    "loading": "Lendo os itens de inicialização…",
+    "summary_one": "{{count}} item inicia com o Windows · {{enabled}} ativado",
+    "summary_other": "{{count}} itens iniciam com o Windows · {{enabled}} ativados",
+    "toggle": "Iniciar {{name}} com o Windows",
+    "on": "Ativado",
+    "off": "Desativado",
+    "orphan": "Programa não encontrado",
+    "needsAdmin": "Precisa de administrador",
+    "taskReadOnly": "Tarefa agendada: só leitura",
+    "simulated": "Modo simulação: nada foi alterado.",
+    "failed": "Não foi possível alterar esse item. Tente de novo.",
+    "note": "Desativar não apaga nada: é o mesmo ajuste do Gerenciador de Tarefas e pode ser desfeito a qualquer momento.",
+    "emptyTitle": "Nada inicia com o Windows",
+    "emptyDescription": "Nenhum programa está configurado para abrir ao entrar.",
+    "source": {
+      "runUser": "Registro (este usuário)",
+      "folderUser": "Pasta Inicializar (este usuário)",
+      "runMachine": "Registro (todos os usuários)",
+      "runMachine32": "Registro, programas 32 bits (todos os usuários)",
+      "folderCommon": "Pasta Inicializar (todos os usuários)",
+      "task": "Tarefas agendadas ao entrar"
+    }
   }
 }

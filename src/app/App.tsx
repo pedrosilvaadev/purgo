@@ -16,6 +16,7 @@ import { RecycleBin } from "../pages/RecycleBin";
 import { Settings } from "../pages/Settings";
 import { SpaceLens } from "../pages/SpaceLens";
 import { SmartScan } from "../pages/SmartScan";
+import { Startup } from "../pages/Startup";
 import { Providers } from "./providers";
 
 function Page({ channel }: { channel: ChannelId }) {
@@ -35,6 +36,8 @@ function Page({ channel }: { channel: ChannelId }) {
       return <Duplicates />;
     case "spaceLens":
       return <SpaceLens />;
+    case "startup":
+      return <Startup />;
     case "recycleBin":
       return <RecycleBin />;
     case "settings":

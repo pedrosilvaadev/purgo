@@ -176,7 +176,8 @@
   },
   "common": {
     "cancel": "Cancel",
-    "close": "Close"
+    "close": "Close",
+    "refresh": "Refresh"
   },
   "smartScan": {
     "heroTitle": "Find out how much space you can get back",
@@ -314,7 +315,30 @@
     "warning": "Emptying deletes these items for good: they can no longer be restored.",
     "emptyTitle": "The Recycle Bin is empty",
     "emptyDescription": "There is nothing to empty right now.",
-    "refresh": "Refresh",
     "empty": "Empty Recycle Bin"
+  },
+  "startup": {
+    "loading": "Reading startup items…",
+    "summary_one": "{{count}} item starts with Windows · {{enabled}} enabled",
+    "summary_other": "{{count}} items start with Windows · {{enabled}} enabled",
+    "toggle": "Start {{name}} with Windows",
+    "on": "Enabled",
+    "off": "Disabled",
+    "orphan": "Program not found",
+    "needsAdmin": "Needs administrator",
+    "taskReadOnly": "Scheduled task: read-only",
+    "simulated": "Simulation mode: nothing was changed.",
+    "failed": "Could not change this item. Try again.",
+    "note": "Disabling deletes nothing: it is the same setting Task Manager uses and can be undone at any time.",
+    "emptyTitle": "Nothing starts with Windows",
+    "emptyDescription": "No program is set to open when you sign in.",
+    "source": {
+      "runUser": "Registry (this user)",
+      "folderUser": "Startup folder (this user)",
+      "runMachine": "Registry (all users)",
+      "runMachine32": "Registry, 32-bit programs (all users)",
+      "folderCommon": "Startup folder (all users)",
+      "task": "Scheduled tasks at sign-in"
+    }
   }
 }

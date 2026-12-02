@@ -5,6 +5,7 @@ pub mod disk;
 pub mod elevation;
 pub mod history;
 pub mod scan;
+pub mod startup;
 
 use std::sync::{Arc, Mutex};
 
