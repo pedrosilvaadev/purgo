@@ -173,5 +173,24 @@
   "comingSoon": {
     "title": "Em construção",
     "description": "Este canal chega numa próxima etapa do LimpaWin."
+  },
+  "common": {
+    "cancel": "Cancelar",
+    "close": "Fechar"
+  },
+  "smartScan": {
+    "heroTitle": "Descubra quanto espaço dá para recuperar",
+    "heroDescription": "A análise só lê o disco: nada é apagado. Depois você revisa cada categoria e escolhe o que limpar.",
+    "analyze": "Analisar",
+    "scanning": "Analisando…",
+    "progress": "{{done}} de {{total}} categorias",
+    "foundSoFar": "{{size}} encontrados até agora",
+    "recoverable": "Total recuperável",
+    "again": "Analisar de novo",
+    "categoriesFound_one": "{{count}} categoria com arquivos",
+    "categoriesFound_other": "{{count}} categorias com arquivos",
+    "review": "Revisar {{group}}",
+    "catalogErrors_one": "{{count}} categoria do catálogo é inválida e ficou de fora.",
+    "catalogErrors_other": "{{count}} categorias do catálogo são inválidas e ficaram de fora."
   }
 }

@@ -173,5 +173,24 @@
   "comingSoon": {
     "title": "Under construction",
     "description": "This channel arrives in a later LimpaWin step."
+  },
+  "common": {
+    "cancel": "Cancel",
+    "close": "Close"
+  },
+  "smartScan": {
+    "heroTitle": "Find out how much space you can get back",
+    "heroDescription": "The scan only reads the disk: nothing is deleted. Afterwards you review each category and choose what to clean.",
+    "analyze": "Analyze",
+    "scanning": "Analyzing…",
+    "progress": "{{done}} of {{total}} categories",
+    "foundSoFar": "{{size}} found so far",
+    "recoverable": "Recoverable in total",
+    "again": "Analyze again",
+    "categoriesFound_one": "{{count}} category with files",
+    "categoriesFound_other": "{{count}} categories with files",
+    "review": "Review {{group}}",
+    "catalogErrors_one": "{{count}} catalog category is invalid and was left out.",
+    "catalogErrors_other": "{{count}} catalog categories are invalid and were left out."
   }
 }

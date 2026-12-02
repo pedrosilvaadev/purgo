@@ -8,10 +8,13 @@ import { useChannelShortcuts } from "../features/navigation/useChannelShortcuts"
 import { useApplyTheme } from "../features/theme/useApplyTheme";
 import { ComingSoon } from "../pages/ComingSoon";
 import { Settings } from "../pages/Settings";
+import { SmartScan } from "../pages/SmartScan";
 import { Providers } from "./providers";
 
 function Page({ channel }: { channel: ChannelId }) {
   switch (channel) {
+    case "smartScan":
+      return <SmartScan />;
     case "settings":
       return <Settings />;
     default:

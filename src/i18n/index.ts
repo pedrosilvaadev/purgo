@@ -1,4 +1,4 @@
-import i18n from "i18next";
+import i18n, { type ParseKeys } from "i18next";
 import { initReactI18next, useTranslation } from "react-i18next";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
@@ -71,6 +71,14 @@ export function useLocale(): Language {
   return (LANGUAGES as readonly string[]).includes(instance.language)
     ? (instance.language as Language)
     : "en";
+}
+
+/**
+ * A translation key that comes from data (catalog `nameKey`/`noteKey`). The i18n tests check
+ * that every such key exists in both languages.
+ */
+export function dataKey(key: string): ParseKeys {
+  return key as ParseKeys;
 }
 
 export default i18n;

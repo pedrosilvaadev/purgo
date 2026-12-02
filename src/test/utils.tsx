@@ -32,3 +32,9 @@ export function renderWithProviders(ui: ReactElement): RenderResult {
 }
 
 export const GB = 1024 ** 3;
+
+/** Makes a mocked command fail like the backend: with a plain `CommandError` object. */
+export function commandError(kind: string, message = ""): Promise<never> {
+  // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
+  return Promise.reject({ kind, message });
+}

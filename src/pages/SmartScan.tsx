@@ -1,0 +1,187 @@
+import { useTranslation } from "react-i18next";
+import { Button, Card, EmptyState, SizeBadge, Skeleton } from "../components";
+import { ChevronRightIcon, SparkleIcon, WarningIcon } from "../components/icons";
+import { MAIN_CHANNELS } from "../features/navigation/channels";
+import { useNavigation } from "../features/navigation/store";
+import { CATALOG, GROUPS } from "../features/scan/catalog";
+import { useScanStore, type CategoryResult } from "../features/scan/store";
+import { dataKey, useLocale } from "../i18n";
+import type { Group } from "../lib/bindings";
+import { formatSize, ratio } from "../lib/format";
+
+function Hero() {
+  const { t } = useTranslation();
+  const startScan = useScanStore((s) => s.startScan);
+  return (
+    <div className="flex flex-col items-center gap-4 px-6 py-16 text-center">
+      <span className="grid size-16 place-items-center rounded-full bg-accent-soft text-accent">
+        <SparkleIcon size={30} />
+      </span>
+      <h2 className="font-display text-2xl font-semibold">{t("smartScan.heroTitle")}</h2>
+      <p className="max-w-lg text-muted">{t("smartScan.heroDescription")}</p>
+      <Button
+        variant="primary"
+        size="lg"
+        className="mt-2 min-w-48"
+        onClick={() => void startScan()}
+      >
+        {t("smartScan.analyze")}
+      </Button>
+    </div>
+  );
+}
+
+function Scanning() {
+  const { t } = useTranslation();
+  const locale = useLocale();
+  const { progress, done, total, cancelScan } = useScanStore();
+  const pct = Math.round(ratio(done, total) * 100);
+  const found = Object.values(progress).reduce((sum, p) => sum + p.bytes, 0);
+
+  return (
+    <div className="mx-auto flex max-w-3xl flex-col gap-5 p-6">
+      <div className="flex items-center justify-between gap-4">
+        <div className="min-w-0">
+          <p className="text-[15px] font-semibold">{t("smartScan.scanning")}</p>
+          <p className="text-muted" aria-live="polite">
+            {t("smartScan.progress", { done, total: total || CATALOG.length })}
+            {" · "}
+            {t("smartScan.foundSoFar", { size: formatSize(found, locale) })}
+          </p>
+        </div>
+        <Button onClick={() => void cancelScan()}>{t("common.cancel")}</Button>
+      </div>
+      <div
+        role="progressbar"
+        aria-label={t("smartScan.scanning")}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={pct}
+        className="h-2 overflow-hidden rounded-full bg-surface-2"
+      >
+        <div
+          className="h-full rounded-full bg-accent transition-[width]"
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+      <ul className="grid grid-cols-2 gap-x-6 gap-y-1.5">
+        {CATALOG.map((entry) => {
+          const p = progress[entry.id];
+          return (
+            <li key={entry.id} className="flex items-center justify-between gap-3">
+              <span className={p ? "truncate" : "truncate text-muted"}>
+                {t(dataKey(entry.nameKey))}
+              </span>
+              {p ? (
+                <SizeBadge bytes={p.bytes} locale={locale} tone="muted" />
+              ) : (
+                <Skeleton className="h-3 w-14" />
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+function GroupCard({ group, results }: { group: Group; results: CategoryResult[] }) {
+  const { t } = useTranslation();
+  const locale = useLocale();
+  const go = useNavigation((s) => s.go);
+  const icon = MAIN_CHANNELS.find((c) => c.id === group)?.icon;
+  const inGroup = results.filter((r) => r.group === group && r.bytes > 0);
+  const bytes = inGroup.reduce((sum, r) => sum + r.bytes, 0);
+
+  return (
+    <Card className="flex flex-col">
+      <div className="flex items-center gap-3">
+        <span className="grid size-9 place-items-center rounded-control bg-surface-2 text-accent">
+          {icon}
+        </span>
+        <div className="min-w-0 flex-1">
+          <h3 className="font-semibold">{t(`group.${group}`)}</h3>
+          <p className="text-muted">{t("smartScan.categoriesFound", { count: inGroup.length })}</p>
+        </div>
+        <SizeBadge bytes={bytes} locale={locale} tone="strong" className="text-lg" />
+      </div>
+      <ul className="mt-3 flex flex-1 flex-col gap-1 text-[13px]">
+        {inGroup.slice(0, 3).map((r) => (
+          <li key={r.id} className="flex justify-between gap-3">
+            <span className="truncate text-muted">{t(dataKey(r.nameKey))}</span>
+            <SizeBadge bytes={r.bytes} locale={locale} tone="muted" />
+          </li>
+        ))}
+      </ul>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="mt-3 self-start"
+        icon={<ChevronRightIcon size={16} />}
+        onClick={() => {
+          go(group);
+        }}
+      >
+        {t("smartScan.review", { group: t(`group.${group}`) })}
+      </Button>
+    </Card>
+  );
+}
+
+function Results() {
+  const { t } = useTranslation();
+  const locale = useLocale();
+  const { results, catalogErrors, startScan } = useScanStore();
+  const total = results.reduce((sum, r) => sum + r.bytes, 0);
+
+  return (
+    <div className="mx-auto flex max-w-4xl flex-col gap-5 p-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-muted">{t("smartScan.recoverable")}</p>
+          <p className="font-display text-4xl font-semibold tabular-nums" aria-live="polite">
+            {formatSize(total, locale)}
+          </p>
+        </div>
+        <Button onClick={() => void startScan()}>{t("smartScan.again")}</Button>
+      </div>
+      {catalogErrors.length > 0 && (
+        <p className="flex items-center gap-2 rounded-control bg-warning-soft px-3 py-2 text-warning">
+          <WarningIcon size={16} />
+          {t("smartScan.catalogErrors", { count: catalogErrors.length })}
+        </p>
+      )}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {GROUPS.map((group) => (
+          <GroupCard key={group} group={group} results={results} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ScanError() {
+  const { t } = useTranslation();
+  const { error, startScan } = useScanStore();
+  return (
+    <EmptyState
+      icon={<WarningIcon size={28} />}
+      title={t(`error.${error ?? "internal"}`)}
+      action={<Button onClick={() => void startScan()}>{t("error.retry")}</Button>}
+    />
+  );
+}
+
+export function SmartScan() {
+  const status = useScanStore((s) => s.status);
+  switch (status) {
+    case "scanning":
+      return <Scanning />;
+    case "done":
+      return <Results />;
+    case "error":
+      return <ScanError />;
+    default:
+      return <Hero />;
+  }
+}
