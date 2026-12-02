@@ -1,0 +1,98 @@
+{
+  "app": {
+    "name": "LimpaWin",
+    "tagline": "Safe, transparent disk cleanup"
+  },
+  "language": {
+    "label": "Language",
+    "auto": "Follow Windows",
+    "pt-BR": "Português (Brasil)",
+    "en": "English"
+  },
+  "theme": {
+    "label": "Theme",
+    "auto": "Automatic (follows Windows)",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "group": {
+    "system": "System",
+    "dev": "Development",
+    "apps": "Apps and AI",
+    "browsers": "Browsers"
+  },
+  "category": {
+    "userTemp": {
+      "name": "User temporary files",
+      "note": "Files changed in the last 24 hours are kept."
+    },
+    "windowsTemp": { "name": "Windows temporary files" },
+    "windowsUpdate": {
+      "name": "Windows Update downloads",
+      "note": "The Windows Update service is paused while cleaning."
+    },
+    "crashDumps": { "name": "Crash dumps" },
+    "wer": { "name": "Windows error reports" },
+    "thumbcache": {
+      "name": "Thumbnail cache",
+      "note": "Explorer rebuilds thumbnails when you open the folders again."
+    },
+    "shaderCache": { "name": "Shader cache (DirectX, NVIDIA, AMD)" },
+    "inetCache": { "name": "Windows internet cache" },
+    "recycleBin": { "name": "Recycle Bin" },
+    "npm": { "name": "npm cache" },
+    "pnpm": {
+      "name": "pnpm store",
+      "note": "If pnpm is installed, \"pnpm store prune\" removes only what is unused."
+    },
+    "yarn": { "name": "Yarn cache" },
+    "bun": { "name": "Bun cache" },
+    "python": { "name": "Python caches (pip, uv, Poetry)" },
+    "nuget": { "name": "NuGet packages" },
+    "gradle": { "name": "Gradle caches" },
+    "goCargo": { "name": "Go and Cargo caches" },
+    "dotCache": { "name": "User .cache folder" },
+    "docker": {
+      "name": "Docker",
+      "note": "Runs \"docker system prune\". Docker's virtual disk is never deleted directly."
+    },
+    "vscode": { "name": "Visual Studio Code" },
+    "cursor": { "name": "Cursor" },
+    "claude": { "name": "Claude" },
+    "chatApps": { "name": "Discord, Slack and Teams" },
+    "chrome": { "name": "Google Chrome" },
+    "edge": { "name": "Microsoft Edge" },
+    "brave": { "name": "Brave" },
+    "firefox": { "name": "Firefox" },
+    "reviewFirst": {
+      "note": "Review first: it may hold files that take a while to download again."
+    }
+  },
+  "error": {
+    "cancelled": "The operation was cancelled.",
+    "busy": "Another operation is running. Wait for it to finish.",
+    "environment": "Could not read the folders of your Windows profile.",
+    "plan": "The cleanup plan expired or was already used. Build a new one.",
+    "internal": "Something went wrong. Try again.",
+    "retry": "Try again"
+  },
+  "warning": {
+    "appRunning": "{{app}} is open: files in use will be skipped.",
+    "requiresAdmin": "Needs administrator rights.",
+    "pathsDenied": "Some paths were refused by the safety rules and will not be touched.",
+    "unknownCategory": "Unknown category.",
+    "empty": "Nothing to clean in the selection."
+  },
+  "skip": {
+    "locked": "In use by another program",
+    "accessDenied": "Access denied",
+    "recycleFailed": "Could not move to the Recycle Bin",
+    "commandFailed": "The command failed",
+    "cancelled": "Cancelled",
+    "other": "Other error"
+  },
+  "destination": {
+    "recycleBin": "Recycle Bin",
+    "permanent": "Permanent"
+  }
+}
