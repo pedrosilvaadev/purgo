@@ -1,0 +1,113 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens (PLAN.md step 4.1). Every color lives in a CSS variable so the light and dark
+ * themes only swap values; components use the Tailwind names declared in @theme below
+ * (bg-surface, text-muted, border-line, bg-accent...). Text colors meet WCAG AA on their
+ * backgrounds in both themes.
+ */
+:root {
+  color-scheme: light;
+  --lw-bg: #f4f6f8;
+  --lw-surface: #ffffff;
+  --lw-surface-2: #eceff3;
+  --lw-line: #d9dee5;
+  --lw-text: #161a1f;
+  --lw-muted: #56606d;
+  --lw-accent: #0b7a5f;
+  --lw-accent-hover: #09664f;
+  --lw-accent-soft: #dff2ec;
+  --lw-on-accent: #ffffff;
+  --lw-danger: #b3261e;
+  --lw-danger-hover: #96201a;
+  --lw-danger-soft: #fbe6e4;
+  --lw-on-danger: #ffffff;
+  --lw-warning: #8a5300;
+  --lw-warning-soft: #fdf0d9;
+  --lw-focus: #1f5fd1;
+  --lw-shadow: 0 1px 2px rgb(16 24 40 / 0.06), 0 1px 3px rgb(16 24 40 / 0.08);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --lw-bg: #111316;
+  --lw-surface: #191c20;
+  --lw-surface-2: #22262b;
+  --lw-line: #31363d;
+  --lw-text: #e9ecf0;
+  --lw-muted: #a0a9b5;
+  --lw-accent: #3cc8a0;
+  --lw-accent-hover: #5fd6b3;
+  --lw-accent-soft: #15362d;
+  --lw-on-accent: #062219;
+  --lw-danger: #ff7b70;
+  --lw-danger-hover: #ff978e;
+  --lw-danger-soft: #3d1c1a;
+  --lw-on-danger: #2a0805;
+  --lw-warning: #f2b450;
+  --lw-warning-soft: #3a2a10;
+  --lw-focus: #7aa7ff;
+  --lw-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+}
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --color-bg: var(--lw-bg);
+  --color-surface: var(--lw-surface);
+  --color-surface-2: var(--lw-surface-2);
+  --color-line: var(--lw-line);
+  --color-text: var(--lw-text);
+  --color-muted: var(--lw-muted);
+  --color-accent: var(--lw-accent);
+  --color-accent-hover: var(--lw-accent-hover);
+  --color-accent-soft: var(--lw-accent-soft);
+  --color-on-accent: var(--lw-on-accent);
+  --color-danger: var(--lw-danger);
+  --color-danger-hover: var(--lw-danger-hover);
+  --color-danger-soft: var(--lw-danger-soft);
+  --color-on-danger: var(--lw-on-danger);
+  --color-warning: var(--lw-warning);
+  --color-warning-soft: var(--lw-warning-soft);
+  --color-focus: var(--lw-focus);
+  --shadow-card: var(--lw-shadow);
+}
+
+@theme {
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --radius-control: 0.5rem;
+  --radius-card: 0.75rem;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--lw-bg);
+    color: var(--lw-text);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--lw-focus);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

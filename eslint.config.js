@@ -31,6 +31,8 @@ export default tseslint.config(
       ...react.configs.recommended.rules,
       ...react.configs["jsx-runtime"].rules,
       ...reactHooks.configs.recommended.rules,
+      // TypeScript already checks props.
+      "react/prop-types": "off",
     },
   },
   { ...jsxA11y.flatConfigs.recommended, files: ["src/**/*.tsx"] },
