@@ -16,6 +16,7 @@ use crate::scanner::categories::{self, CategoryResult, ScanProgress};
 use crate::scanner::duplicates::{self, DuplicatesProgress, DuplicatesScan};
 use crate::scanner::large_files::{self, LargeFilesProgress, LargeFilesScan};
 use crate::scanner::node_modules::{self, NodeModulesProgress, NodeModulesScan};
+use crate::scanner::tree::{self, DiskTree};
 use crate::scanner::ScanError;
 
 pub const PROGRESS_EVENT: &str = "scan://progress";
@@ -217,6 +218,55 @@ pub async fn find_duplicates(
     }
 }
 
+/// Builds the disk map of `path` (the user profile when `None`), `depth` levels deep (1 to 6).
+/// Read-only. Only local disk paths are accepted: UNC and device paths are refused before any
+/// file system call. Shares the scan slot with the other scans.
+#[tauri::command]
+#[specta::specta]
+pub async fn build_tree(
+    state: State<'_, AppState>,
+    path: Option<PathBuf>,
+    depth: u32,
+) -> Result<DiskTree, CommandError> {
+    let root = match path {
+        Some(path) => path,
+        None => state
+            .env
+            .as_ref()
+            .map(|e| e.user_profile.clone())
+            .ok_or_else(|| CommandError::Environment("missing profile variables".into()))?,
+    };
+    if !is_local_disk_path(&root) {
+        return Err(CommandError::Plan(
+            "only local disk paths can be mapped".into(),
+        ));
+    }
+    let cancel = claim_scan_slot(&state)?;
+    let worker_cancel = cancel.clone();
+    let outcome = tauri::async_runtime::spawn_blocking(move || {
+        tree::build_tree(&root, depth, &worker_cancel)
+    })
+    .await;
+    release_scan_slot(&state);
+
+    match outcome {
+        Ok(Ok(tree)) => Ok(tree),
+        Ok(Err(ScanError::Cancelled)) => Err(CommandError::Cancelled),
+        Ok(Err(other)) => Err(CommandError::Internal(other.to_string())),
+        Err(join) => Err(CommandError::Internal(join.to_string())),
+    }
+}
+
+/// An absolute path on a local drive letter, plain or verbatim (`C:` style, not UNC or device).
+pub fn is_local_disk_path(path: &std::path::Path) -> bool {
+    use std::path::{Component, Prefix};
+    path.is_absolute()
+        && matches!(
+            path.components().next(),
+            Some(Component::Prefix(p)) if matches!(p.kind(), Prefix::Disk(_) | Prefix::VerbatimDisk(_))
+        )
+}
+
 fn claim_scan_slot(state: &AppState) -> Result<CancelToken, CommandError> {
     let cancel = CancelToken::new();
     let mut slot = state
@@ -249,4 +299,28 @@ pub fn cancel_scan(state: State<'_, AppState>) -> Result<bool, CommandError> {
 
 fn report_emit_error(err: &tauri::Error) {
     eprintln!("failed to emit scan event: {err}");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_local_disk_path;
+    use std::path::Path;
+
+    #[cfg(windows)]
+    #[test]
+    fn only_local_drive_paths_can_be_mapped() {
+        for ok in [r"C:\", r"C:\Users\me", r"\\?\D:\data"] {
+            assert!(is_local_disk_path(Path::new(ok)), "{ok}");
+        }
+        for bad in [
+            r"\server\share",
+            r"\\server\share",
+            r"\\?\UNC\server\share",
+            r"\\.\PhysicalDrive0",
+            r"relative\path",
+            r"C:relative",
+        ] {
+            assert!(!is_local_disk_path(Path::new(bad)), "{bad}");
+        }
+    }
 }

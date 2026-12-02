@@ -28,6 +28,7 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::scan::find_large_files,
             commands::scan::find_node_modules,
             commands::scan::find_duplicates,
+            commands::scan::build_tree,
             commands::clean::build_clean_plan,
             commands::clean::execute_clean_plan,
             commands::clean::cancel_clean,

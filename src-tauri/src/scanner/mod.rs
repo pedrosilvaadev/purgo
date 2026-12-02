@@ -5,6 +5,7 @@ pub mod duplicates;
 pub mod large_files;
 pub mod node_modules;
 pub mod size;
+pub mod tree;
 
 use std::path::PathBuf;
 

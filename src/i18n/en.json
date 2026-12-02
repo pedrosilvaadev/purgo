@@ -293,5 +293,17 @@
     "idleDescription": "Only files with identical content count. The oldest copy of each group stays, the others go to the Recycle Bin.",
     "emptyTitle": "No duplicate files",
     "emptyDescription": "No file of 1 MB or more appears twice."
+  },
+  "spaceLens": {
+    "profile": "User folder",
+    "drive": "Drive {{drive}}",
+    "loading": "Measuring folders…",
+    "breadcrumb": "Path",
+    "contents": "Contents of {{name}}",
+    "others_one": "Others ({{count}} item)",
+    "others_other": "Others ({{count}} items)",
+    "share": "{{percent}}% of this folder",
+    "idleTitle": "See what takes up the disk",
+    "idleDescription": "Pick the user folder or the whole drive. Click a slice or a name to open the folder. Nothing is deleted here."
   }
 }

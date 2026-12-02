@@ -293,5 +293,17 @@
     "idleDescription": "Só arquivos com conteúdo idêntico entram. A cópia mais antiga de cada grupo fica, e as outras vão para a Lixeira.",
     "emptyTitle": "Nenhum arquivo duplicado",
     "emptyDescription": "Nenhum arquivo de 1 MB ou mais aparece repetido."
+  },
+  "spaceLens": {
+    "profile": "Pasta do usuário",
+    "drive": "Disco {{drive}}",
+    "loading": "Medindo pastas…",
+    "breadcrumb": "Caminho",
+    "contents": "Conteúdo de {{name}}",
+    "others_one": "Outros ({{count}} item)",
+    "others_other": "Outros ({{count}} itens)",
+    "share": "{{percent}}% desta pasta",
+    "idleTitle": "Veja o que ocupa o disco",
+    "idleDescription": "Escolha a pasta do usuário ou o disco inteiro. Clique numa fatia ou num nome para entrar na pasta. Nada é apagado aqui."
   }
 }

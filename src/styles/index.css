@@ -26,6 +26,14 @@
   --lw-warning-soft: #fdf0d9;
   --lw-focus: #1f5fd1;
   --lw-shadow: 0 1px 2px rgb(16 24 40 / 0.06), 0 1px 3px rgb(16 24 40 / 0.08);
+  /* Data colors (dataviz reference palette, slots 1-6, validated on --lw-surface). */
+  --lw-series-1: #257de0;
+  --lw-series-2: #f47230;
+  --lw-series-3: #00b894;
+  --lw-series-4: #f2a600;
+  --lw-series-5: #ee7fac;
+  --lw-series-6: #008a17;
+  --lw-series-other: #9aa3ae;
 }
 
 :root[data-theme="dark"] {
@@ -48,6 +56,13 @@
   --lw-warning-soft: #3a2a10;
   --lw-focus: #7aa7ff;
   --lw-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+  --lw-series-1: #338ced;
+  --lw-series-2: #e76624;
+  --lw-series-3: #00a888;
+  --lw-series-4: #d28e05;
+  --lw-series-5: #e24d8b;
+  --lw-series-6: #0aac23;
+  --lw-series-other: #5b636d;
 }
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));

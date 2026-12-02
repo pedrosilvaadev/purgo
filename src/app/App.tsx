@@ -13,6 +13,7 @@ import { Duplicates } from "../pages/Duplicates";
 import { LargeFiles } from "../pages/LargeFiles";
 import { NodeModules } from "../pages/NodeModules";
 import { Settings } from "../pages/Settings";
+import { SpaceLens } from "../pages/SpaceLens";
 import { SmartScan } from "../pages/SmartScan";
 import { Providers } from "./providers";
 
@@ -31,6 +32,8 @@ function Page({ channel }: { channel: ChannelId }) {
       return <NodeModules />;
     case "duplicates":
       return <Duplicates />;
+    case "spaceLens":
+      return <SpaceLens />;
     case "settings":
       return <Settings />;
     default:

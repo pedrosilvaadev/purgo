@@ -33,6 +33,12 @@ export const commands = {
 	 */
 	findDuplicates: (extraFolders: string[], options?: InvokeOptions) => __TAURI_INVOKE<DuplicatesScan_Serialize>("find_duplicates", { extraFolders }, options),
 	/**
+	 *  Builds the disk map of `path` (the user profile when `None`), `depth` levels deep (1 to 6).
+	 *  Read-only. Only local disk paths are accepted: UNC and device paths are refused before any
+	 *  file system call. Shares the scan slot with the other scans.
+	 */
+	buildTree: (path: string | null, depth: number, options?: InvokeOptions) => __TAURI_INVOKE<DiskTree_Serialize>("build_tree", { path, depth }, options),
+	/**
 	 *  Builds a validated clean plan for the selection. Returns a summary and an id; the paths to
 	 *  delete stay in the backend.
 	 */
@@ -243,6 +249,20 @@ export type CleanSelection_Serialize = {
 export type CommandError = { kind: "cancelled" } | { kind: "busy"; message: string } | { kind: "environment"; message: string } | { kind: "plan"; message: string } | { kind: "internal"; message: string };
 
 export type Destination = "recycleBin" | "permanent";
+
+export type DiskTree = DiskTree_Serialize | DiskTree_Deserialize;
+
+export type DiskTree_Deserialize = {
+	root: TreeNode_Deserialize,
+	/**  Entries that could not be read. */
+	errors: number,
+};
+
+export type DiskTree_Serialize = {
+	root: TreeNode_Serialize,
+	/**  Entries that could not be read. */
+	errors: number,
+};
 
 export type DiskUsage = {
 	/**  Drive letter with colon, e.g. `C:`. */
@@ -547,6 +567,38 @@ export type SkipReason_Serialize = {
 	path: string | null,
 	kind: SkipKind,
 	message: string,
+};
+
+export type TreeNode = TreeNode_Serialize | TreeNode_Deserialize;
+
+export type TreeNode_Deserialize = {
+	/**  File or folder name; `None` for the "others" node. */
+	name?: string | null,
+	/**  `None` for the "others" node. */
+	path?: string | null,
+	bytes: number,
+	isDir: boolean,
+	/**  Items merged into this node when it is the "others" node, otherwise 0. */
+	merged: number,
+	/**  Largest first; empty for files, for "others" and below the requested depth. */
+	children: TreeNode_Deserialize[],
+	/**  A folder below the requested depth that has content: the UI can open it with a new call. */
+	hasMore: boolean,
+};
+
+export type TreeNode_Serialize = {
+	/**  File or folder name; `None` for the "others" node. */
+	name: string | null,
+	/**  `None` for the "others" node. */
+	path: string | null,
+	bytes: number,
+	isDir: boolean,
+	/**  Items merged into this node when it is the "others" node, otherwise 0. */
+	merged: number,
+	/**  Largest first; empty for files, for "others" and below the requested depth. */
+	children: TreeNode_Serialize[],
+	/**  A folder below the requested depth that has content: the UI can open it with a new call. */
+	hasMore: boolean,
 };
 
 /**  A file or folder the user picked on the Large files, Duplicates or node_modules screens. */
