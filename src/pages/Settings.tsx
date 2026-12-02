@@ -1,14 +1,27 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useId } from "react";
+import { open } from "@tauri-apps/plugin-dialog";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Card, Checkbox } from "../components";
+import { Button, Card, Checkbox } from "../components";
+import { FolderIcon } from "../components/icons";
+import { MIN_SIZES_MB } from "../features/largeFiles/store";
+import { AGES_DAYS } from "../features/nodeModules/store";
+import {
+  useSaveSettings,
+  useSettings,
+  type Settings as SettingsData,
+} from "../features/settings/hooks";
 import { useThemeStore, type ThemeMode } from "../features/theme/store";
-import { LANGUAGES, useLanguageStore, type LanguagePreference } from "../i18n";
+import { LANGUAGES, useLanguageStore, useLocale, type LanguagePreference } from "../i18n";
+import { formatSize } from "../lib/format";
 import { commands, queryKeys } from "../lib/tauri";
 
 const THEMES: readonly ThemeMode[] = ["auto", "light", "dark"];
+const MB = 1024 * 1024;
 
-function ThemeSetting() {
+type Save = (change: Partial<SettingsData>) => void;
+
+function ThemeSetting({ save }: { save: Save }) {
   const { t } = useTranslation();
   const mode = useThemeStore((s) => s.mode);
   const setMode = useThemeStore((s) => s.setMode);
@@ -24,6 +37,7 @@ function ThemeSetting() {
             checked={mode === theme}
             onChange={() => {
               setMode(theme);
+              save({ theme });
             }}
             className="size-4 accent-accent"
           />
@@ -34,32 +48,60 @@ function ThemeSetting() {
   );
 }
 
-function LanguageSetting() {
-  const { t } = useTranslation();
+function Select<T extends string | number>({
+  label,
+  value,
+  options,
+  format,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: readonly T[];
+  format: (option: T) => string;
+  onChange: (value: T) => void;
+}) {
   const id = useId();
-  const preference = useLanguageStore((s) => s.preference);
-  const setPreference = useLanguageStore((s) => s.setPreference);
-  const options: readonly LanguagePreference[] = ["auto", ...LANGUAGES];
   return (
     <div className="flex flex-col gap-2">
       <label htmlFor={id} className="font-semibold">
-        {t("language.label")}
+        {label}
       </label>
       <select
         id={id}
-        value={preference}
+        value={value}
         onChange={(e) => {
-          setPreference(e.target.value as LanguagePreference);
+          const picked = options.find((o) => String(o) === e.target.value);
+          if (picked !== undefined) onChange(picked);
         }}
         className="h-9 w-72 rounded-control border border-line bg-surface px-2"
       >
         {options.map((option) => (
           <option key={option} value={option}>
-            {t(`language.${option}`)}
+            {format(option)}
           </option>
         ))}
       </select>
     </div>
+  );
+}
+
+function LanguageSetting({ save }: { save: Save }) {
+  const { t } = useTranslation();
+  const preference = useLanguageStore((s) => s.preference);
+  const setPreference = useLanguageStore((s) => s.setPreference);
+  const options: readonly LanguagePreference[] = ["auto", ...LANGUAGES];
+  return (
+    <Select
+      label={t("language.label")}
+      value={preference}
+      options={options}
+      format={(o) => t(`language.${o}`)}
+      onChange={(language) => {
+        setPreference(language);
+        save({ language });
+      }}
+    />
   );
 }
 
@@ -71,6 +113,7 @@ function DryRunSetting() {
     mutationFn: (enabled: boolean) => commands.setDryRun(enabled),
     onSuccess: (state) => {
       client.setQueryData(queryKeys.dryRun, state);
+      void client.invalidateQueries({ queryKey: queryKeys.settings });
     },
   });
 
@@ -91,19 +134,195 @@ function DryRunSetting() {
   );
 }
 
-export function Settings() {
+function Toggle({
+  checked,
+  label,
+  description,
+  onChange,
+}: {
+  checked: boolean;
+  label: string;
+  description: string;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      <Checkbox
+        checked={checked}
+        onCheckedChange={onChange}
+        label={<span className="font-semibold">{label}</span>}
+      />
+      <p className="pl-6 text-muted">{description}</p>
+    </div>
+  );
+}
+
+function DuplicateFolders({ folders, save }: { folders: string[]; save: Save }) {
   const { t } = useTranslation();
   return (
+    <div className="flex flex-col gap-2">
+      <p className="font-semibold">{t("settings.duplicateFolders")}</p>
+      <p className="text-muted">{t("settings.duplicateFoldersHelp")}</p>
+      {folders.length > 0 && (
+        <ul aria-label={t("settings.duplicateFolders")} className="flex flex-col gap-1">
+          {folders.map((folder) => (
+            <li key={folder} className="flex items-center gap-2">
+              <FolderIcon size={16} className="shrink-0 text-muted" />
+              <span className="min-w-0 flex-1 truncate">{folder}</span>
+              <Button
+                size="sm"
+                aria-label={t("settings.removeFolder", { folder })}
+                onClick={() => {
+                  save({ duplicateFolders: folders.filter((f) => f !== folder) });
+                }}
+              >
+                {t("settings.remove")}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div>
+        <Button
+          size="sm"
+          onClick={() => {
+            void open({ directory: true, multiple: false }).then((picked) => {
+              if (typeof picked === "string") save({ duplicateFolders: [...folders, picked] });
+            });
+          }}
+        >
+          {t("settings.addFolder")}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function Reset({ onReset, busy }: { onReset: () => void; busy: boolean }) {
+  const { t } = useTranslation();
+  const [asking, setAsking] = useState(false);
+  if (!asking) {
+    return (
+      <Button
+        onClick={() => {
+          setAsking(true);
+        }}
+      >
+        {t("settings.reset")}
+      </Button>
+    );
+  }
+  return (
+    <div
+      className="flex flex-wrap items-center gap-3"
+      role="group"
+      aria-label={t("settings.reset")}
+    >
+      <p>{t("settings.resetConfirm")}</p>
+      <Button
+        variant="danger"
+        disabled={busy}
+        onClick={() => {
+          onReset();
+          setAsking(false);
+        }}
+      >
+        {t("settings.resetYes")}
+      </Button>
+      <Button
+        onClick={() => {
+          setAsking(false);
+        }}
+      >
+        {t("common.cancel")}
+      </Button>
+    </div>
+  );
+}
+
+export function Settings() {
+  const { t } = useTranslation();
+  const locale = useLocale();
+  const settings = useSettings();
+  const mutation = useSaveSettings();
+  const save: Save = (change) => {
+    mutation.mutate(change);
+  };
+  const data = settings.data;
+
+  return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4 p-6">
+      {mutation.isError && (
+        <p role="alert" className="rounded-control bg-danger-soft px-3 py-2 text-danger">
+          {t("settings.saveFailed")}
+        </p>
+      )}
       <Card title={t("settings.appearance")}>
         <div className="flex flex-col gap-6">
-          <ThemeSetting />
-          <LanguageSetting />
+          <ThemeSetting save={save} />
+          <LanguageSetting save={save} />
         </div>
       </Card>
       <Card title={t("settings.cleaning")}>
-        <DryRunSetting />
+        <div className="flex flex-col gap-6">
+          <DryRunSetting />
+          {data !== undefined && (
+            <Toggle
+              checked={data.verboseLog}
+              label={t("settings.verboseLog")}
+              description={t("settings.verboseLogHelp")}
+              onChange={(verboseLog) => {
+                save({ verboseLog });
+              }}
+            />
+          )}
+        </div>
       </Card>
+      {data !== undefined && (
+        <>
+          <Card title={t("settings.tools")}>
+            <div className="flex flex-col gap-6">
+              <Select
+                label={t("settings.largeFilesMin")}
+                value={data.largeFilesMinMb}
+                options={MIN_SIZES_MB}
+                format={(mb) => formatSize(mb * MB, locale)}
+                onChange={(largeFilesMinMb) => {
+                  save({ largeFilesMinMb });
+                }}
+              />
+              <Select
+                label={t("settings.nodeModulesDays")}
+                value={data.nodeModulesDays}
+                options={AGES_DAYS}
+                format={(days) => t("nodeModules.days", { count: days })}
+                onChange={(nodeModulesDays) => {
+                  save({ nodeModulesDays });
+                }}
+              />
+              <DuplicateFolders folders={data.duplicateFolders} save={save} />
+            </div>
+          </Card>
+          <Card title={t("settings.app")}>
+            <div className="flex flex-col gap-6">
+              <Toggle
+                checked={data.checkUpdates}
+                label={t("settings.checkUpdates")}
+                description={t("settings.checkUpdatesHelp")}
+                onChange={(checkUpdates) => {
+                  save({ checkUpdates });
+                }}
+              />
+              <Reset
+                busy={mutation.isPending}
+                onReset={() => {
+                  mutation.mutate("reset");
+                }}
+              />
+            </div>
+          </Card>
+        </>
+      )}
     </div>
   );
 }

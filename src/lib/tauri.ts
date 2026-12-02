@@ -56,4 +56,5 @@ export const queryKeys = {
   elevated: ["elevated"] as const,
   recycleBin: ["recycle-bin"] as const,
   startup: ["startup"] as const,
+  settings: ["settings"] as const,
 };

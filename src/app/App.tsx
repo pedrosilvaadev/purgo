@@ -17,6 +17,7 @@ import { Settings } from "../pages/Settings";
 import { SpaceLens } from "../pages/SpaceLens";
 import { SmartScan } from "../pages/SmartScan";
 import { Startup } from "../pages/Startup";
+import { useSettingsSync } from "../features/settings/hooks";
 import { Providers } from "./providers";
 
 function Page({ channel }: { channel: ChannelId }) {
@@ -49,6 +50,7 @@ function Page({ channel }: { channel: ChannelId }) {
 
 export function Shell() {
   useApplyTheme();
+  useSettingsSync();
   useChannelShortcuts();
   const { t } = useTranslation();
   const channel = useNavigation((s) => s.channel);

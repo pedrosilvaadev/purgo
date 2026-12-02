@@ -25,6 +25,9 @@ interface DuplicatesState {
   error: ErrorKind | null;
   selected: ReadonlySet<string>;
 
+  /** Folders searched besides Downloads, Documents and Desktop (from the settings). */
+  extraFolders: string[];
+  setExtraFolders: (folders: string[]) => void;
   start: () => Promise<void>;
   cancel: () => Promise<void>;
   /** Checks or unchecks one copy. Refuses to check the last unchecked copy of a group. */
@@ -37,6 +40,11 @@ export const useDuplicatesStore = create<DuplicatesState>()((set, get) => ({
   progress: null,
   error: null,
   selected: new Set(),
+  extraFolders: [],
+
+  setExtraFolders: (extraFolders) => {
+    set({ extraFolders });
+  },
 
   start: async () => {
     if (get().status === "scanning") return;
@@ -46,8 +54,7 @@ export const useDuplicatesStore = create<DuplicatesState>()((set, get) => ({
       set({ progress });
     });
     try {
-      // Extra folders come with the settings screen (PLAN.md step 6.3).
-      const scan = await commands.findDuplicates([]);
+      const scan = await commands.findDuplicates(get().extraFolders);
       set({
         status: "done",
         groups: scan.groups,

@@ -70,6 +70,12 @@ export const commands = {
 	 *  itself is never changed). In simulation mode nothing is written.
 	 */
 	setStartupEnabled: (id: string, enabled: boolean, options?: InvokeOptions) => __TAURI_INVOKE<StartupToggle>("set_startup_enabled", { id, enabled }, options),
+	/**  The current settings. */
+	getSettings: (options?: InvokeOptions) => __TAURI_INVOKE<Settings_Serialize>("get_settings", undefined, options),
+	/**  Replaces every setting (after checking the values), applies them and saves them. */
+	updateSettings: (settings: Settings_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<Settings_Serialize>("update_settings", { settings }, options),
+	/**  Puts every setting back to its default and saves. */
+	resetSettings: (options?: InvokeOptions) => __TAURI_INVOKE<Settings_Serialize>("reset_settings", undefined, options),
 	/**  Whether the app already runs as administrator. */
 	isElevated: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("is_elevated", undefined, options),
 	/**
@@ -391,6 +397,8 @@ export type HistoryEntry_Serialize = {
 	paths?: string[],
 };
 
+export type Language = "auto" | "pt-BR" | "en";
+
 export type LargeFile = LargeFile_Serialize | LargeFile_Deserialize;
 
 export type LargeFile_Deserialize = {
@@ -562,6 +570,42 @@ export type ScanProgress = {
 	total: number,
 };
 
+export type Settings = Settings_Serialize | Settings_Deserialize;
+
+export type Settings_Deserialize = {
+	language?: Language,
+	theme?: Theme,
+	/**  Default size for the large files finder (one of [`LARGE_FILE_SIZES_MB`]). */
+	largeFilesMinMb?: number,
+	/**  Default age for node_modules (one of [`NODE_MODULES_DAYS`]). */
+	nodeModulesDays?: number,
+	/**  Folders the duplicate finder searches besides Downloads, Documents and Desktop. */
+	duplicateFolders?: string[],
+	/**  Simulation mode, restored at startup. */
+	dryRun?: boolean,
+	/**  Write each deleted path to the history. */
+	verboseLog?: boolean,
+	/**  Look for a new version at startup (step 6.4). */
+	checkUpdates?: boolean,
+};
+
+export type Settings_Serialize = {
+	language: Language,
+	theme: Theme,
+	/**  Default size for the large files finder (one of [`LARGE_FILE_SIZES_MB`]). */
+	largeFilesMinMb: number,
+	/**  Default age for node_modules (one of [`NODE_MODULES_DAYS`]). */
+	nodeModulesDays: number,
+	/**  Folders the duplicate finder searches besides Downloads, Documents and Desktop. */
+	duplicateFolders: string[],
+	/**  Simulation mode, restored at startup. */
+	dryRun: boolean,
+	/**  Write each deleted path to the history. */
+	verboseLog: boolean,
+	/**  Look for a new version at startup (step 6.4). */
+	checkUpdates: boolean,
+};
+
 export type SkipKind = 
 /**  In use by another program. */
 "locked" | "accessDenied" | 
@@ -618,6 +662,8 @@ export type StartupToggle = {
 	/**  Simulation mode was on: nothing was written. */
 	simulated: boolean,
 };
+
+export type Theme = "auto" | "light" | "dark";
 
 export type TreeNode = TreeNode_Serialize | TreeNode_Deserialize;
 

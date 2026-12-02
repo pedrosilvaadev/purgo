@@ -4,6 +4,11 @@ import { render, type RenderResult } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach } from "vitest";
 import { createQueryClient } from "../app/providers";
+import { useDuplicatesStore } from "../features/duplicates/store";
+import { useLargeFilesStore } from "../features/largeFiles/store";
+import { useNodeModulesStore } from "../features/nodeModules/store";
+import { useThemeStore } from "../features/theme/store";
+import { useLanguageStore } from "../i18n";
 
 type Handler = (args: Record<string, unknown>) => unknown;
 
@@ -15,12 +20,29 @@ type Handler = (args: Record<string, unknown>) => unknown;
 export function mockBackend(handlers: Record<string, Handler>): void {
   mockIPC(
     (cmd, payload) => {
-      const handler = handlers[cmd];
+      const handler = handlers[cmd] ?? (cmd === "get_settings" ? currentSettings : undefined);
       if (handler === undefined) throw new Error(`unexpected command ${cmd}`);
       return handler((payload ?? {}) as Record<string, unknown>);
     },
     { shouldMockEvents: true },
   );
+}
+
+/**
+ * Default `get_settings`: whatever the stores already hold, so the settings sync in `Shell` keeps
+ * the language, theme and scan defaults a test set up.
+ */
+function currentSettings(): unknown {
+  return {
+    language: useLanguageStore.getState().preference,
+    theme: useThemeStore.getState().mode,
+    largeFilesMinMb: useLargeFilesStore.getState().minMb,
+    nodeModulesDays: useNodeModulesStore.getState().minAgeDays,
+    duplicateFolders: useDuplicatesStore.getState().extraFolders,
+    dryRun: false,
+    verboseLog: false,
+    checkUpdates: true,
+  };
 }
 
 afterEach(() => {

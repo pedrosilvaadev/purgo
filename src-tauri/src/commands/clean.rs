@@ -126,12 +126,13 @@ pub fn get_dry_run(state: State<'_, AppState>) -> Result<DryRunState, CommandErr
 #[tauri::command]
 #[specta::specta]
 pub fn set_dry_run(state: State<'_, AppState>, enabled: bool) -> Result<DryRunState, CommandError> {
-    let mut slot = state
+    // Saved with the other settings, so the choice survives a restart.
+    super::settings::modify(&state, |s| s.dry_run = enabled)?;
+    state
         .dry_run
         .lock()
-        .map_err(|e| CommandError::Internal(e.to_string()))?;
-    *slot = slot.with_enabled(enabled);
-    Ok(*slot)
+        .map(|d| *d)
+        .map_err(|e| CommandError::Internal(e.to_string()))
 }
 
 /// Cancels the running cleanup, if any. Items already deleted stay deleted.

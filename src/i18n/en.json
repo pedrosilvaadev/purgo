@@ -168,7 +168,24 @@
   },
   "settings": {
     "appearance": "Appearance",
-    "cleaning": "Cleaning"
+    "cleaning": "Cleaning",
+    "tools": "Tools",
+    "app": "App",
+    "verboseLog": "Detailed log",
+    "verboseLogHelp": "Records every deleted file in the history, not only the totals.",
+    "largeFilesMin": "Minimum size of a large file",
+    "nodeModulesDays": "node_modules unused for more than",
+    "duplicateFolders": "Extra folders for duplicates",
+    "duplicateFoldersHelp": "Besides Downloads, Documents and Desktop.",
+    "addFolder": "Add folder…",
+    "remove": "Remove",
+    "removeFolder": "Remove {{folder}}",
+    "checkUpdates": "Check for updates",
+    "checkUpdatesHelp": "On launch, checks whether a new version of LimpaWin is out.",
+    "reset": "Restore defaults",
+    "resetConfirm": "Put every setting back to its default?",
+    "resetYes": "Restore",
+    "saveFailed": "Could not save the settings."
   },
   "comingSoon": {
     "title": "Under construction",

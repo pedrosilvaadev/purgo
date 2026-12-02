@@ -5,6 +5,7 @@ pub mod disk;
 pub mod elevation;
 pub mod history;
 pub mod scan;
+pub mod settings;
 pub mod startup;
 
 use std::sync::{Arc, Mutex};
@@ -31,6 +32,9 @@ pub struct AppState {
     pub dry_run: Mutex<DryRunState>,
     /// Write individual paths to the history (detailed log, off by default).
     pub verbose_log: Mutex<bool>,
+    pub settings: Mutex<crate::settings::Settings>,
+    /// `None` when `%APPDATA%` is unknown: settings then last until the app closes.
+    pub settings_store: Option<crate::settings::SettingsStore>,
     /// `None` when `%LOCALAPPDATA%` is unknown: cleanups still run but are not recorded.
     pub history: Option<History>,
     /// Running as administrator (checked once at startup).
@@ -43,6 +47,15 @@ impl AppState {
         let history = env
             .as_ref()
             .map(|e| History::for_local_app_data(&e.local_app_data));
+        let settings_store = env
+            .as_ref()
+            .map(|e| crate::settings::SettingsStore::for_app_data(&e.app_data));
+        let settings = settings_store
+            .as_ref()
+            .map(crate::settings::SettingsStore::load)
+            .unwrap_or_default();
+        // The saved simulation mode applies unless `--dry-run` already forced it on.
+        let dry_run = dry_run.with_enabled(settings.dry_run);
         Self {
             catalog: Arc::new(catalog),
             scan_cancel: Mutex::new(None),
@@ -51,7 +64,9 @@ impl AppState {
             authorizer: SafetyRoots::for_current_user().map(|r| Arc::new(Authorizer::new(r))),
             plans: PlanStore::default(),
             dry_run: Mutex::new(dry_run),
-            verbose_log: Mutex::new(false),
+            verbose_log: Mutex::new(settings.verbose_log),
+            settings: Mutex::new(settings),
+            settings_store,
             history,
             elevated: crate::elevation::is_elevated(),
         }

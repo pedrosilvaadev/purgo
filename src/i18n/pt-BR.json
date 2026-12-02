@@ -168,7 +168,24 @@
   },
   "settings": {
     "appearance": "Aparência",
-    "cleaning": "Limpeza"
+    "cleaning": "Limpeza",
+    "tools": "Ferramentas",
+    "app": "Aplicativo",
+    "verboseLog": "Log detalhado",
+    "verboseLogHelp": "Grava no histórico cada arquivo apagado, não só os totais.",
+    "largeFilesMin": "Tamanho mínimo de arquivo grande",
+    "nodeModulesDays": "node_modules sem uso há mais de",
+    "duplicateFolders": "Pastas extras para duplicados",
+    "duplicateFoldersHelp": "Além de Downloads, Documentos e Área de Trabalho.",
+    "addFolder": "Adicionar pasta…",
+    "remove": "Remover",
+    "removeFolder": "Remover {{folder}}",
+    "checkUpdates": "Procurar atualizações",
+    "checkUpdatesHelp": "Ao abrir, verifica se há uma versão nova do LimpaWin.",
+    "reset": "Restaurar padrões",
+    "resetConfirm": "Voltar todas as configurações ao padrão?",
+    "resetYes": "Restaurar",
+    "saveFailed": "Não foi possível salvar as configurações."
   },
   "comingSoon": {
     "title": "Em construção",

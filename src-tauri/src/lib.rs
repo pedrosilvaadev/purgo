@@ -12,6 +12,7 @@ pub mod processes;
 pub mod recycle_bin;
 pub mod safety;
 pub mod scanner;
+pub mod settings;
 pub mod startup;
 
 use commands::{AppState, DryRunState};
@@ -40,6 +41,9 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::disk::get_recycle_bin,
             commands::startup::list_startup_items,
             commands::startup::set_startup_enabled,
+            commands::settings::get_settings,
+            commands::settings::update_settings,
+            commands::settings::reset_settings,
             commands::elevation::is_elevated,
             commands::elevation::relaunch_as_admin,
         ])
@@ -90,6 +94,7 @@ pub fn run() {
 
     let result = tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_cli::init())
         .manage(AppState::new(catalog, DryRunState::default()))
         .invoke_handler(builder.invoke_handler())
