@@ -62,7 +62,7 @@ export function Shell() {
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <UpdateBanner />
-        <header className="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-line bg-surface px-6">
+        <header className="flex h-16 shrink-0 items-center justify-between gap-4 glass border-b border-line px-6">
           <h1 className="font-display text-xl font-semibold">{t(`nav.${channel}`)}</h1>
           <div className="flex items-center gap-4">
             <DryRunBadge />

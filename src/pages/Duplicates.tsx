@@ -21,7 +21,7 @@ function Group({ group }: { group: DuplicateGroup }) {
   const title = first ? splitPath(first.path).name : group.hash;
 
   return (
-    <li className="rounded-card border border-line bg-surface">
+    <li className="glass rounded-card border border-line">
       <div className="flex items-center gap-3 border-b border-line px-4 py-2">
         <CopyIcon size={16} className="text-muted" />
         <h3 className="min-w-0 flex-1 truncate font-semibold">{title}</h3>

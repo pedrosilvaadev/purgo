@@ -86,7 +86,11 @@ export function Sunburst({ root, onOpen }: SunburstProps) {
               fillOpacity={Math.max(1 - (a.d.depth - 1) * 0.2, 0.35)}
               stroke="var(--lw-surface)"
               strokeWidth={2}
-              className={openable ? "cursor-pointer hover:opacity-80" : undefined}
+              className={
+                openable
+                  ? "cursor-pointer hover:opacity-90 hover:[filter:drop-shadow(0_0_6px_var(--lw-glow-color))]"
+                  : undefined
+              }
               onMouseEnter={() => {
                 setHovered(node);
               }}
@@ -104,7 +108,7 @@ export function Sunburst({ root, onOpen }: SunburstProps) {
       <div className="pointer-events-none absolute inset-0 grid place-items-center">
         <div className="max-w-36 text-center">
           <p className="truncate text-[13px] text-muted">{nodeLabel(shown, others)}</p>
-          <p className="font-display text-xl font-semibold tabular-nums">
+          <p className="font-mono text-xl font-semibold tabular-nums">
             {formatSize(shown.bytes, locale)}
           </p>
           {shown !== root && (

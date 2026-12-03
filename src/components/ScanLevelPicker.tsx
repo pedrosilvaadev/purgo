@@ -22,8 +22,10 @@ export function ScanLevelPicker({
         <label
           key={level}
           className={cx(
-            "flex cursor-pointer flex-col gap-1 rounded-control border px-3 py-2 text-left focus-within:outline-2 focus-within:outline-accent",
-            value === level ? "border-accent bg-accent-soft" : "border-line bg-surface",
+            "flex cursor-pointer flex-col gap-1 rounded-control border px-3 py-2 text-left transition-shadow focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus",
+            value === level
+              ? "border-accent bg-accent-soft shadow-glow"
+              : "glass border-line hover:border-accent",
           )}
         >
           <input

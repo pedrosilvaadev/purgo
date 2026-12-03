@@ -52,7 +52,7 @@ export function RecycleBin() {
         </div>
       ) : (
         <div>
-          <p className="font-display text-4xl font-semibold tabular-nums">
+          <p className="text-gradient font-mono text-4xl font-semibold tabular-nums">
             {formatSize(bytes, locale)}
           </p>
           <p className="mt-1 text-muted">

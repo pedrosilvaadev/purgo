@@ -14,7 +14,7 @@ export function SizeBadge({ bytes, locale, tone = "default", className }: SizeBa
   return (
     <span
       className={cx(
-        "inline-block text-right tabular-nums whitespace-nowrap",
+        "inline-block text-right font-mono tabular-nums whitespace-nowrap",
         tone === "strong" && "font-semibold text-text",
         tone === "muted" && "text-muted",
         className,

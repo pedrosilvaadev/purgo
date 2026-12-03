@@ -80,7 +80,9 @@ function RankedList({ node }: { node: TreeNode }) {
                 style={{ width: `${String(ratio(child.bytes, largest) * 100)}%` }}
               />
             </span>
-            <span className="w-20 text-right tabular-nums">{formatSize(child.bytes, locale)}</span>
+            <span className="w-20 text-right font-mono tabular-nums">
+              {formatSize(child.bytes, locale)}
+            </span>
             <span className="w-12 text-right text-[13px] text-muted tabular-nums">{share}%</span>
             <span className="w-8">
               {child.path !== null && (

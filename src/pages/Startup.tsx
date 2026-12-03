@@ -181,7 +181,7 @@ export function Startup() {
               </h2>
               <ul
                 aria-label={t(`startup.source.${source}`)}
-                className="rounded-card border border-line bg-surface"
+                className="glass rounded-card border border-line"
               >
                 {group.map((item) => (
                   <Row

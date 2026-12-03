@@ -84,7 +84,7 @@ function Confirm({ plan }: { plan: CleanPlan }) {
       </ul>
       <p className="flex justify-between font-semibold">
         <span>{t("confirm.total")}</span>
-        <span className="tabular-nums">{formatSize(plan.totalBytes, locale)}</span>
+        <span className="font-mono tabular-nums">{formatSize(plan.totalBytes, locale)}</span>
       </p>
       <p className="mt-1 text-muted">
         {t("footer.destination")} {t(`destination.${plan.destination}`)}

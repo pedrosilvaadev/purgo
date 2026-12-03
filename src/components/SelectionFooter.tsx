@@ -24,10 +24,10 @@ export function SelectionFooter({
   const { t } = useTranslation();
   const locale = useLocale();
   return (
-    <footer className="sticky bottom-0 flex items-center justify-between gap-4 border-t border-line bg-surface px-6 py-3">
+    <footer className="sticky bottom-0 flex items-center justify-between gap-4 glass border-t border-line px-6 py-3">
       <p aria-live="polite">
         <span className="text-muted">{t("footer.selected")} </span>
-        <span className="font-semibold tabular-nums">{formatSize(bytes, locale)}</span>
+        <span className="font-semibold font-mono tabular-nums">{formatSize(bytes, locale)}</span>
         <span className="text-muted"> ({t("footer.items", { count })})</span>
         <span className="text-muted"> · {t("footer.destination")} </span>
         <span className="font-semibold">{t(`destination.${destination}`)}</span>

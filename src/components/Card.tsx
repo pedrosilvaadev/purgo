@@ -9,7 +9,7 @@ export interface CardProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
 export function Card({ title, actions, className, children, ...rest }: CardProps) {
   return (
     <section
-      className={cx("rounded-card border border-line bg-surface p-4 shadow-card", className)}
+      className={cx("glass rounded-card border border-line p-4 shadow-card", className)}
       {...rest}
     >
       {(title !== undefined || actions !== undefined) && (

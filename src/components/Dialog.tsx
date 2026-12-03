@@ -57,14 +57,14 @@ export function Dialog({ title, children, footer, onDismiss }: DialogProps) {
   }, []);
 
   return (
-    <div className="fixed inset-0 z-40 grid place-items-center bg-black/40 p-6">
+    <div className="fixed inset-0 z-40 grid place-items-center bg-bg/70 p-6 backdrop-blur-sm">
       <div
         ref={panel}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="flex max-h-[calc(100dvh-3rem)] w-full max-w-xl flex-col rounded-card border border-line bg-surface shadow-card"
+        className="flex max-h-[calc(100dvh-3rem)] w-full max-w-xl flex-col glass rounded-card border border-line shadow-card"
       >
         <h2 id={titleId} className="border-b border-line px-5 py-4 text-[17px] font-semibold">
           {title}

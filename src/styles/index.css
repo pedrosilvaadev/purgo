@@ -1,31 +1,46 @@
 @import "tailwindcss";
 
 /*
- * Design tokens (PLAN.md step 4.1). Every color lives in a CSS variable so the light and dark
- * themes only swap values; components use the Tailwind names declared in @theme below
- * (bg-surface, text-muted, border-line, bg-accent...). Text colors meet WCAG AA on their
- * backgrounds in both themes.
+ * Design tokens (PLAN.md steps 4.1 and 8.7). Every color lives in a CSS variable so the light and
+ * dark themes only swap values; components use the Tailwind names declared in @theme below
+ * (bg-surface, text-muted, border-line, bg-accent...). Glow, blur, grid and aura intensity are
+ * tokens too: the dark theme is neon, the light theme dials them down to soft tints.
+ *
+ * Contrast (WCAG 2.2): body text >= 4.5:1 and UI/large text >= 3:1 in both themes, measured with
+ * translucent surfaces composited over the worst-case backdrop (bg plus brightest aura). Ratios
+ * are listed in the 8.7 report; recompute them when changing a text or surface token.
+ * Danger and warning stay red and amber, never cyan or violet.
  */
 :root {
   color-scheme: light;
-  --lw-bg: #f4f6f8;
+  --lw-bg: #f3f6fb;
   --lw-surface: #ffffff;
-  --lw-surface-2: #eceff3;
-  --lw-line: #d9dee5;
-  --lw-text: #161a1f;
-  --lw-muted: #56606d;
-  --lw-accent: #0b7a5f;
-  --lw-accent-hover: #09664f;
-  --lw-accent-soft: #dff2ec;
+  --lw-surface-2: #e8eef6;
+  --lw-line: rgb(15 60 120 / 0.16);
+  --lw-text: #0f172a;
+  --lw-muted: #4a586c;
+  --lw-accent: #0e7490;
+  --lw-accent-hover: #0c6178;
+  --lw-accent-2: #6d28d9;
+  --lw-accent-soft: rgb(14 116 144 / 0.1);
   --lw-on-accent: #ffffff;
   --lw-danger: #b3261e;
   --lw-danger-hover: #96201a;
-  --lw-danger-soft: #fbe6e4;
+  --lw-danger-soft: rgb(179 38 30 / 0.1);
   --lw-on-danger: #ffffff;
   --lw-warning: #8a5300;
-  --lw-warning-soft: #fdf0d9;
-  --lw-focus: #1f5fd1;
-  --lw-shadow: 0 1px 2px rgb(16 24 40 / 0.06), 0 1px 3px rgb(16 24 40 / 0.08);
+  --lw-warning-soft: rgb(217 140 6 / 0.16);
+  --lw-focus: #4338ca;
+  --lw-grad: linear-gradient(135deg, #0e7490 0%, #4f46e5 100%);
+  --lw-grad-text: linear-gradient(135deg, #0e7490 0%, #6d28d9 100%);
+  --lw-glow: 0 4px 14px rgb(14 116 144 / 0.22);
+  --lw-glow-color: rgb(14 116 144 / 0.35);
+  --lw-shadow: 0 1px 2px rgb(15 40 90 / 0.06), 0 6px 20px rgb(14 116 144 / 0.08);
+  --lw-glass-alpha: 78%;
+  --lw-blur: 10px;
+  --lw-grid: 0.035;
+  --lw-aura-1: 0.14;
+  --lw-aura-2: 0.1;
   /* Data colors (dataviz reference palette, slots 1-6, validated on --lw-surface). */
   --lw-series-1: #257de0;
   --lw-series-2: #f47230;
@@ -38,24 +53,34 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --lw-bg: #111316;
-  --lw-surface: #191c20;
-  --lw-surface-2: #22262b;
-  --lw-line: #31363d;
-  --lw-text: #e9ecf0;
-  --lw-muted: #a0a9b5;
-  --lw-accent: #3cc8a0;
-  --lw-accent-hover: #5fd6b3;
-  --lw-accent-soft: #15362d;
-  --lw-on-accent: #062219;
-  --lw-danger: #ff7b70;
-  --lw-danger-hover: #ff978e;
-  --lw-danger-soft: #3d1c1a;
-  --lw-on-danger: #2a0805;
-  --lw-warning: #f2b450;
-  --lw-warning-soft: #3a2a10;
-  --lw-focus: #7aa7ff;
-  --lw-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+  --lw-bg: #070b14;
+  --lw-surface: #0d1526;
+  --lw-surface-2: #16203a;
+  --lw-line: rgb(110 200 255 / 0.16);
+  --lw-text: #e6edf7;
+  --lw-muted: #9aa9c0;
+  --lw-accent: #22d3ee;
+  --lw-accent-hover: #67e8f9;
+  --lw-accent-2: #a78bfa;
+  --lw-accent-soft: rgb(34 211 238 / 0.13);
+  --lw-on-accent: #031318;
+  --lw-danger: #ff7a80;
+  --lw-danger-hover: #ff9a9f;
+  --lw-danger-soft: rgb(255 90 100 / 0.15);
+  --lw-on-danger: #2a0508;
+  --lw-warning: #fbbf24;
+  --lw-warning-soft: rgb(251 191 36 / 0.13);
+  --lw-focus: #f8fafc;
+  --lw-grad: linear-gradient(135deg, #22d3ee 0%, #a78bfa 100%);
+  --lw-grad-text: linear-gradient(135deg, #67e8f9 0%, #c4b5fd 100%);
+  --lw-glow: 0 0 18px rgb(34 211 238 / 0.38), 0 0 2px rgb(34 211 238 / 0.6);
+  --lw-glow-color: rgb(34 211 238 / 0.6);
+  --lw-shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 8px 28px rgb(0 0 0 / 0.45);
+  --lw-glass-alpha: 68%;
+  --lw-blur: 16px;
+  --lw-grid: 0.05;
+  --lw-aura-1: 0.2;
+  --lw-aura-2: 0.16;
   --lw-series-1: #338ced;
   --lw-series-2: #e76624;
   --lw-series-3: #00a888;
@@ -76,6 +101,7 @@
   --color-muted: var(--lw-muted);
   --color-accent: var(--lw-accent);
   --color-accent-hover: var(--lw-accent-hover);
+  --color-accent-2: var(--lw-accent-2);
   --color-accent-soft: var(--lw-accent-soft);
   --color-on-accent: var(--lw-on-accent);
   --color-danger: var(--lw-danger);
@@ -86,14 +112,19 @@
   --color-warning-soft: var(--lw-warning-soft);
   --color-focus: var(--lw-focus);
   --shadow-card: var(--lw-shadow);
+  --shadow-glow: var(--lw-glow);
 }
 
 @theme {
   --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
   --radius-control: 0.5rem;
-  --radius-card: 0.75rem;
+  --radius-card: 1rem;
   --animate-indeterminate: indeterminate 1.4s ease-in-out infinite;
+  --animate-glow-pulse: glow-pulse 3.2s ease-in-out infinite;
+  --animate-ring: ring-rotate 6s linear infinite;
+  --animate-shimmer: shimmer 1.6s linear infinite;
 
   @keyframes indeterminate {
     0% {
@@ -102,6 +133,53 @@
     100% {
       transform: translateX(250%);
     }
+  }
+
+  @keyframes glow-pulse {
+    0%,
+    100% {
+      opacity: 0.55;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes ring-rotate {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes shimmer {
+    0% {
+      transform: translateX(-100%);
+    }
+    100% {
+      transform: translateX(100%);
+    }
+  }
+}
+
+/* Glass panel: translucent surface with blur; opaque surface where backdrop-filter is missing. */
+@utility glass {
+  background-color: var(--lw-surface);
+
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background-color: color-mix(in srgb, var(--lw-surface) var(--lw-glass-alpha), transparent);
+    backdrop-filter: blur(var(--lw-blur)) saturate(140%);
+  }
+}
+
+/* Gradient text for big numerals; falls back to the plain text color without background-clip. */
+@utility text-gradient {
+  color: var(--lw-text);
+
+  @supports (background-clip: text) or (-webkit-background-clip: text) {
+    background-image: var(--lw-grad-text);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
   }
 }
 
@@ -114,7 +192,22 @@
 
   body {
     margin: 0;
-    background: var(--lw-bg);
+    background-color: var(--lw-bg);
+    background-image:
+      radial-gradient(60rem 40rem at 85% -10%, rgb(34 211 238 / var(--lw-aura-1)), transparent 60%),
+      radial-gradient(
+        50rem 36rem at -10% 110%,
+        rgb(167 139 250 / var(--lw-aura-2)),
+        transparent 60%
+      ),
+      linear-gradient(rgb(110 200 255 / var(--lw-grid)) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(110 200 255 / var(--lw-grid)) 1px, transparent 1px);
+    background-size:
+      auto,
+      auto,
+      48px 48px,
+      48px 48px;
+    background-attachment: fixed;
     color: var(--lw-text);
     font-family: var(--font-sans);
     font-size: 14px;

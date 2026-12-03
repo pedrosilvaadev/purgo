@@ -93,7 +93,7 @@ export function HoldButton({ children, hint, onComplete, disabled, className }: 
         <span
           aria-hidden="true"
           data-testid="hold-progress"
-          className="absolute inset-y-0 left-0 -z-10 bg-black/25"
+          className="absolute inset-y-0 left-0 -z-10 bg-danger-hover"
           style={{
             width: holding ? "100%" : "0%",
             transition: holding ? `width ${HOLD_MS}ms linear` : "none",

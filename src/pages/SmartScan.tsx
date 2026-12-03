@@ -27,8 +27,18 @@ function Hero() {
   const setLevel = useScanStore((s) => s.setLevel);
   return (
     <div className="flex flex-col items-center gap-4 px-6 py-16 text-center">
-      <span className="grid size-16 place-items-center rounded-full bg-accent-soft text-accent">
-        <SparkleIcon size={30} />
+      <span className="relative grid size-24 place-items-center">
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 animate-ring rounded-full bg-[conic-gradient(from_0deg,var(--lw-accent),var(--lw-accent-2),transparent_70%,var(--lw-accent))] mask-[radial-gradient(circle,transparent_60%,#000_62%)] motion-reduce:animate-none"
+        />
+        <span
+          aria-hidden="true"
+          className="absolute inset-3 animate-glow-pulse rounded-full bg-accent-soft shadow-glow motion-reduce:animate-none"
+        />
+        <span className="glass relative grid size-16 place-items-center rounded-full border border-line text-accent">
+          <SparkleIcon size={30} />
+        </span>
       </span>
       <h2 className="font-display text-2xl font-semibold">{t("smartScan.heroTitle")}</h2>
       <p className="max-w-lg text-muted">{t("smartScan.heroDescription")}</p>
@@ -147,7 +157,10 @@ function Results() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-muted">{t("smartScan.recoverable")}</p>
-            <p className="font-display text-4xl font-semibold tabular-nums" aria-live="polite">
+            <p
+              className="text-gradient font-mono text-5xl font-semibold tabular-nums"
+              aria-live="polite"
+            >
               {formatSize(total, locale)}
             </p>
           </div>
