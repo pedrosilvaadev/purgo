@@ -583,6 +583,136 @@ sugerida.
   limpa em uma VM Windows 10 e outra Windows 11.
 - Commit: gerado pelo release-please (`chore(main): release 0.1.0`).
 
+### Fase 8 — Refinamentos de UX (feedback de uso)
+
+Pedidos feitos depois de usar o app rodando. Vêm antes da 7.5 (primeira release). Ordem: do mais
+simples para o mais complexo. Cada passo é feito por um sub-agent implementador, revisado por um
+sub-agent revisor (critérios de aceite, regressões, segurança, testes) e vira um commit só. Os
+passos são sequenciais: quase todos mexem em `en.json`/`pt-BR.json` e em componentes
+compartilhados, então rodar em paralelo daria conflito.
+
+**8.1 Total limpo na sessão**
+
+- Contador no `clean/store.ts`, somado em `confirm()` só quando `report.dryRun === false`. Soma
+  `freedBytes + recycledBytes` (o que saiu do lugar) e guarda os dois separados para o detalhe.
+- Mostrado no `DiskHeader`: "Limpo nesta sessão: 3,2 GB", com tooltip "2,1 GB apagados · 1,1 GB
+  na Lixeira". Sessão = execução do app (zera ao fechar; o app fica na bandeja, então pode durar
+  dias).
+- Testes: soma de duas limpezas, dry-run não conta, cancelada conta o que foi liberado.
+- Commit: `feat(cleaner): show total cleaned in the current session`
+
+**8.2 Ordenação nas listas**
+
+- O estado de ordenação fica no `ItemList` (usado por Categorias, Arquivos grandes e
+  node_modules). Cabeçalhos Nome e Tamanho viram botões com seta e `aria-sort`; a coluna
+  `detail` ganha um `sortValue` numérico opcional (ex.: último acesso). Padrão continua tamanho
+  decrescente.
+- Duplicados, Inicialização e Lixeira têm markup próprio: ficam fora deste passo.
+- Testes: alternar asc/desc, ordenar por nome com acentos (`localeCompare` com a locale atual).
+- Commit: `feat(ui): sort item lists by name, size and detail`
+
+**8.3 Tooltip**
+
+- `Tooltip` passa a renderizar em portal com `position: fixed`, calcula a posição pelo
+  `getBoundingClientRect`, vira para baixo se não cabe em cima e encosta na borda da janela em
+  vez de sair dela. Atraso curto ao entrar (~300 ms), some ao rolar.
+- Corrige os casos de hoje: cortado pelo `overflow` da lista virtualizada, coberto pela linha
+  seguinte (stacking context do `transform`) e saindo pela direita no botão de pasta.
+- Nomes e caminhos truncados no `ItemList` ganham tooltip com o texto completo.
+- Testes: abre no hover e no foco, Esc fecha, texto completo do item truncado.
+- Commit: `fix(ui): keep tooltips inside the window and above list rows`
+
+**8.4 Renomear para Purgo**
+
+- `productName`, título da janela, `index.html`, `package.json`, crate (`purgo`, lib
+  `purgo_lib` e todos os `use limpawin_lib::` nos testes, examples e benches), variáveis
+  `PURGO_UPDATE_BINDINGS` / `PURGO_BENCH_FILES`, release-please (`package-name` e o jsonpath do
+  Cargo.lock), `release.yml`, textos i18n, tooltip da bandeja, README, SECURITY, CONTRIBUTING,
+  LICENSE e templates de issue. ADRs ficam como estão (são históricos).
+- Identifier `dev.limpawin.app` → `dev.purgo.app`. Seguro agora porque nenhuma versão foi
+  publicada (a chave pública do updater ainda é placeholder). Efeito colateral aceito: tema,
+  idioma e agenda guardados no localStorage do WebView2 voltam ao padrão uma vez.
+- Pastas de dados `%APPDATA%\LimpaWin` e `%LOCALAPPDATA%\LimpaWin` → `Purgo`, com migração na
+  inicialização (renomeia a pasta antiga se a nova não existe). `safety.rs` continua protegendo
+  as duas (antiga e nova) em `own_app`.
+- Chaves do localStorage `limpawin.*` → `purgo.*`.
+- Regerar `bindings.ts`. Testes de settings, history e safety atualizados; teste novo da migração.
+- Commit: `refactor(repo): rename app to purgo`
+
+**8.5 Progresso real durante a exclusão**
+
+- Hoje o `done/total` conta alvos (filhos diretos da pasta da categoria): um alvo grande, como o
+  `Cache` do Chrome, é uma chamada só de `delete_tree` e a barra fica parada; Lixeira e
+  categorias de comando só avançam no fim.
+- Rust: `delete_tree`/`delete_dir_contents` recebem um callback de progresso; o emitter do
+  `execute_clean_plan` passa a ser limitado (~100 ms). `CleanProgress` ganha `bytesDone`,
+  `bytesTotal` (já conhecido pelo plano), `filesDone`, `currentName` e `step`
+  (`deleting` | `emptyingBin` | `runningCommand` | `stoppingService`).
+- UI: barra por bytes, nome do item atual, arquivos removidos, tempo decorrido. Estado
+  indeterminado (animado) antes do primeiro evento, nos passos que não dá para medir (Lixeira,
+  comando, serviço) e se nada mudar por 2 s. Extrair um `ProgressBar` único (hoje são três
+  cópias: SmartScan, DiskHeader, CleanDialog).
+- Testes: Rust (callback chamado, throttle, bytes somam o total do plano, tests/tree.rs e
+  tests/clean.rs ajustados); Vitest (indeterminado sem evento, texto do item atual).
+- Commit: `feat(cleaner): report byte-level progress while deleting`
+
+**8.6 Níveis de varredura e indicação de perigo**
+
+- Campo novo obrigatório `risk: safe | caution | advanced` em cada categoria do `catalog.json`
+  (`RawCategory`, `Category`, `CategoryResult`, `PlanItemSummary`). Mapeamento inicial:
+  - safe: tudo que hoje é `autoSafe` (temporários do usuário, caches de shader e internet,
+    caches de pacotes, editores, navegadores);
+  - caution: crash dumps, WER, thumbcache, nuget, gradle, `.cache`, apps de chat, Lixeira;
+  - advanced: tudo que pede admin ou roda comando (Windows Update, Temp do Windows, Docker).
+- Nível `simples | médio | completo` = safe / safe+caution / tudo. Escolhido no herói do Smart
+  Scan antes de varrer e com padrão nas Configurações (`scan_level`, padrão `simples`). O nível
+  filtra quais categorias são varridas e mostradas.
+- Indicação de perigo: selo por categoria na lista (cor + ícone + texto, não só cor) e, no
+  diálogo de confirmação, aviso destacado quando a seleção tem item `advanced`. Itens `advanced`
+  nunca vêm marcados por padrão.
+- O nível é só metadado de UI e plano: não relaxa nenhuma regra do `Authorizer` (ADR 0003).
+  Registrar em uma ADR curta (0008).
+- Testes: validação do catálogo (todo item tem `risk`), filtro por nível, settings carrega
+  arquivo antigo sem `scan_level`, selo e aviso no diálogo.
+- Commit: `feat(categories): add scan levels and risk badges`
+
+**8.7 Visual futurista**
+
+- Direção: escuro como tema principal (azul-marinho profundo), destaque ciano elétrico com
+  secundário violeta, painéis de vidro (`backdrop-blur`, bordas translúcidas), brilho suave,
+  números em fonte mono, fundo com grade e brilhos radiais só em CSS.
+- Etapa 1, só tokens em `src/styles/index.css`: novas cores, `--lw-accent-2`, `--lw-glow`,
+  `--lw-grad`, `--font-mono`, sombra nova, fundo do `body`. Intensidade de brilho, blur e grade
+  em tokens, para o tema claro ficar suave (sem texto neon).
+- Etapa 2, componentes de maior impacto: `Card`/painéis (vidro), herói do Smart Scan (orbe com
+  anel animado), botão primário (gradiente + brilho), `ProgressBar` (gradiente + brilho
+  deslizante), `Sidebar` (item ativo com barra neon), total do resultado (número mono grande),
+  `Sunburst` (brilho no hover), `HoldButton` (preenchimento na cor de perigo).
+- Acessibilidade: revalidar contraste AA nos dois temas (texto `muted` sobre vidro, ciano sobre
+  claro), `--lw-on-accent` escuro sobre ciano, anel de foco visível sobre brilho, perigo e aviso
+  distinguíveis do ciano/violeta, animações infinitas com `motion-reduce:animate-none`.
+- Antes do commit: capturas das telas principais nos dois temas para aprovação.
+- Commit: `feat(ui): restyle with a futuristic dark-first theme`
+
+**8.8 Detalhes dentro da categoria**
+
+- Comando novo `list_category_children(categoryId)` (spawn_blocking + CancelToken): lista os
+  filhos diretos de cada raiz da categoria com tamanho, arquivos e data, passando cada caminho
+  pelo `Authorizer` com `DeleteContext::Category` (o que for negado nem aparece). Só para
+  categorias em modo Contents; Files, Lixeira e Comando não expandem. Limite de 500 linhas por
+  tamanho + linha "Outros".
+- `CleanSelection` ganha `excludedPaths` por categoria. O `plan_category` remove esses caminhos
+  dos candidatos antes de autorizar; o backend valida que cada caminho é filho direto de uma raiz
+  resolvida. Execução não muda (já trabalha por alvo).
+- UI: linha da categoria vira expansível (seta + carregamento preguiçoso), filhos com checkbox,
+  categoria fica parcialmente marcada; confirmação mostra "Cache do Chrome — 9 de 12 itens".
+- ADR 0003 continua valendo: a UI só manda caminhos, nunca autorização; dados de navegador fora
+  das pastas de cache seguem negados.
+- Testes: Rust (filhos listados, negados escondidos, exclusão respeitada no plano, caminho fora
+  da raiz rejeitado, junction ignorada); Vitest (expandir, desmarcar filho, resumo na
+  confirmação).
+- Commit: `feat(categories): drill into category contents before cleaning`
+
 ## 10. Resultados esperados (v0.1.0)
 
 - Repositório público no GitHub, licença MIT, CI verde, histórico 100% em Conventional Commits e
@@ -620,3 +750,4 @@ sugerida.
 | 5 — Ferramentas avançadas   | Concluída         | Passos 5.1–5.5 commitados. Duplicados: tamanho → BLAKE3 dos primeiros 64 KB → BLAKE3 completo; a cópia mais antiga fica e a UI nunca deixa marcar todas. Pastas extras para duplicados ficam para o 6.3. Mapa do disco: 4 níveis por chamada, só caminhos de disco local, itens < 0,5% viram "Outros"; paleta categórica validada (claro e escuro) e lista ranqueada como versão acessível. Lixeira esvazia pelo plano de limpeza (permanente, segurar para confirmar). 67 testes Vitest; nada verificado ainda no app rodando. |
 | 6 — Sistema e conveniência  | Não iniciada      |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | 7 — Qualidade e lançamento  | Não iniciada      |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| 8 — Refinamentos de UX      | Planejada         | Passos 8.1–8.8 (feedback de uso). Executar antes da 7.5.                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
