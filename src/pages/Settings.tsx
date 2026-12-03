@@ -12,6 +12,7 @@ import {
   type Settings as SettingsData,
 } from "../features/settings/hooks";
 import { useThemeStore, type ThemeMode } from "../features/theme/store";
+import { useUpdateStore } from "../features/updates/store";
 import { LANGUAGES, useLanguageStore, useLocale, type LanguagePreference } from "../i18n";
 import { formatSize } from "../lib/format";
 import type { ScanSchedule } from "../lib/bindings";
@@ -200,6 +201,37 @@ function DuplicateFolders({ folders, save }: { folders: string[]; save: Save }) 
   );
 }
 
+function CheckNow() {
+  const { t } = useTranslation();
+  const { status, version, check } = useUpdateStore();
+  const message =
+    status === "checking"
+      ? t("update.checking")
+      : status === "none"
+        ? t("update.none")
+        : status === "error"
+          ? t("update.error")
+          : status === "available" && version !== null
+            ? t("update.available", { version })
+            : null;
+  return (
+    <div className="flex flex-wrap items-center gap-3 pl-6">
+      <Button
+        size="sm"
+        disabled={status === "checking" || status === "installing"}
+        onClick={() => void check()}
+      >
+        {t("update.checkNow")}
+      </Button>
+      {message !== null && (
+        <span aria-live="polite" className="text-[13px] text-muted">
+          {message}
+        </span>
+      )}
+    </div>
+  );
+}
+
 function Reset({ onReset, busy }: { onReset: () => void; busy: boolean }) {
   const { t } = useTranslation();
   const [asking, setAsking] = useState(false);
@@ -342,6 +374,7 @@ export function Settings() {
                   save({ checkUpdates });
                 }}
               />
+              <CheckNow />
               <Reset
                 busy={mutation.isPending}
                 onReset={() => {

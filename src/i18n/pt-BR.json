@@ -376,5 +376,15 @@
     "help": "Só roda com o LimpaWin aberto ou na bandeja: fechar a janela o mantém na bandeja. Ela apenas avisa quanto dá para liberar.",
     "autoClean": "Limpeza automática",
     "autoCleanHelp": "Depois da varredura agendada, limpa sozinha apenas caches que os apps recriam. Respeita o modo simulação e fica no histórico."
+  },
+  "update": {
+    "available": "O LimpaWin {{version}} está disponível.",
+    "installing": "Baixando e instalando o LimpaWin {{version}}. O app vai reiniciar.",
+    "install": "Instalar e reiniciar",
+    "later": "Depois",
+    "checkNow": "Procurar agora",
+    "checking": "Procurando…",
+    "none": "Você já tem a versão mais recente.",
+    "error": "Não foi possível procurar atualizações."
   }
 }

@@ -376,5 +376,15 @@
     "help": "Runs only while LimpaWin is open or in the tray: closing the window keeps it in the tray. It only tells you how much can be freed.",
     "autoClean": "Auto clean",
     "autoCleanHelp": "After the scheduled scan, cleans only caches that apps rebuild. Follows simulation mode and is recorded in the history."
+  },
+  "update": {
+    "available": "LimpaWin {{version}} is available.",
+    "installing": "Downloading and installing LimpaWin {{version}}. The app will restart.",
+    "install": "Install and restart",
+    "later": "Later",
+    "checkNow": "Check now",
+    "checking": "Checking…",
+    "none": "You have the latest version.",
+    "error": "Could not check for updates."
   }
 }

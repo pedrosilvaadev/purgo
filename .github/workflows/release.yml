@@ -52,8 +52,13 @@ jobs:
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Signs the installers for the auto-updater (ADR 0007). Never stored in the repo.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tagName: ${{ needs.release-please.outputs.tag_name }}
           releaseName: LimpaWin ${{ needs.release-please.outputs.tag_name }}
           releaseDraft: false
+          # latest.json tells installed apps which version is newest and where its signed file is.
+          includeUpdaterJson: true
           args: --bundles nsis,msi

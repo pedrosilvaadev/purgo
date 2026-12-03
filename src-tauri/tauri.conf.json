@@ -32,7 +32,8 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "createUpdaterArtifacts": true
   },
   "plugins": {
     "cli": {
@@ -43,6 +44,13 @@
           "description": "Simulate every cleanup: nothing is deleted and reports say \"simulation\""
         }
       ]
+    },
+    "updater": {
+      "pubkey": "REPLACE_WITH_LIMPAWIN_KEY_PUB",
+      "endpoints": ["https://github.com/pedrosilvaadev/purgo/releases/latest/download/latest.json"],
+      "windows": {
+        "installMode": "passive"
+      }
     }
   }
 }

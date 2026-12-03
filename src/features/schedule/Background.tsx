@@ -17,6 +17,7 @@ import { useCleanStore } from "../clean/store";
 import { useNavigation } from "../navigation/store";
 import { useScanStore } from "../scan/store";
 import { useSettings } from "../settings/hooks";
+import { useUpdateStore } from "../updates/store";
 import {
   CHECK_EVERY_MS,
   isDue,
@@ -169,9 +170,21 @@ function useScheduler() {
   }, [schedule]);
 }
 
-/** Work that runs with the app rather than with a screen: tray and scheduled scans. */
+/** Looks for a new version once per launch, unless turned off in the settings. */
+function useUpdateCheck() {
+  const { data: settings } = useSettings();
+  const checked = useRef(false);
+  useEffect(() => {
+    if (settings === undefined || !settings.checkUpdates || checked.current) return;
+    checked.current = true;
+    void useUpdateStore.getState().check();
+  }, [settings]);
+}
+
+/** Work that runs with the app rather than with a screen: tray, scheduled scans, updates. */
 export function Background() {
   useTray();
   useScheduler();
+  useUpdateCheck();
   return null;
 }

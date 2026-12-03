@@ -17,6 +17,7 @@ import { Settings } from "../pages/Settings";
 import { SpaceLens } from "../pages/SpaceLens";
 import { SmartScan } from "../pages/SmartScan";
 import { Startup } from "../pages/Startup";
+import { UpdateBanner } from "../components/UpdateBanner";
 import { Background } from "../features/schedule/Background";
 import { useSettingsSync } from "../features/settings/hooks";
 import { Providers } from "./providers";
@@ -60,6 +61,7 @@ export function Shell() {
     <div className="flex h-full">
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
+        <UpdateBanner />
         <header className="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-line bg-surface px-6">
           <h1 className="font-display text-xl font-semibold">{t(`nav.${channel}`)}</h1>
           <div className="flex items-center gap-4">
