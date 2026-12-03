@@ -158,7 +158,9 @@
   "disk": {
     "summary": "Drive {{drive}} {{free}} free of {{total}}",
     "usage": "Drive {{drive}} usage",
-    "unavailable": "Disk space unavailable"
+    "unavailable": "Disk space unavailable",
+    "sessionCleaned": "Cleaned this session: {{size}}",
+    "sessionBreakdown": "{{freed}} deleted · {{recycled}} in Recycle Bin"
   },
   "dryRun": {
     "badge": "Simulation mode",

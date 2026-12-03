@@ -18,6 +18,8 @@ interface CleanState {
   progress: CleanProgress_Serialize | null;
   report: CleanReport | null;
   error: ErrorKind | null;
+  /** Bytes cleaned by real (not simulated) runs since the app started. Not persisted. */
+  session: { freedBytes: number; recycledBytes: number };
   /** Refreshes the screen that started the cleanup (after a real, not simulated, run). */
   onFinished: (() => void) | null;
 
@@ -41,6 +43,7 @@ export const useCleanStore = create<CleanState>()((set, get) => ({
   progress: null,
   report: null,
   error: null,
+  session: { freedBytes: 0, recycledBytes: 0 },
   onFinished: null,
 
   prepare: async (selection, onFinished) => {
@@ -69,7 +72,16 @@ export const useCleanStore = create<CleanState>()((set, get) => ({
     });
     try {
       const report = await commands.executeCleanPlan(plan.id);
-      set({ phase: "result", report });
+      set((state) => ({
+        phase: "result",
+        report,
+        session: report.dryRun
+          ? state.session
+          : {
+              freedBytes: state.session.freedBytes + report.freedBytes,
+              recycledBytes: state.session.recycledBytes + report.recycledBytes,
+            },
+      }));
     } catch (error) {
       set({ phase: "error", error: errorKind(error) });
     } finally {

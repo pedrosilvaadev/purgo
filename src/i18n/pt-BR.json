@@ -158,7 +158,9 @@
   "disk": {
     "summary": "Disco {{drive}} {{free}} livres de {{total}}",
     "usage": "Uso do disco {{drive}}",
-    "unavailable": "Espaço em disco indisponível"
+    "unavailable": "Espaço em disco indisponível",
+    "sessionCleaned": "Limpo nesta sessão: {{size}}",
+    "sessionBreakdown": "{{freed}} apagados · {{recycled}} na Lixeira"
   },
   "dryRun": {
     "badge": "Modo simulação",
