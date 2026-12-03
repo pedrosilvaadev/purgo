@@ -186,16 +186,36 @@ export type CleanProgress = CleanProgress_Serialize | CleanProgress_Deserialize;
 
 export type CleanProgress_Deserialize = {
 	categoryId?: string | null,
+	/**  Translatable name of the current category (`None` for user-picked items). */
+	nameKey?: string | null,
+	/**  Name of the file or folder being deleted. */
+	currentName?: string | null,
+	step: CleanStep,
+	/**  Targets finished and total targets. */
 	done: number,
 	total: number,
 	freedBytes: number,
+	/**  Planned bytes already handled and planned bytes of the whole plan. */
+	bytesDone: number,
+	bytesTotal: number,
+	filesDone: number,
 };
 
 export type CleanProgress_Serialize = {
 	categoryId: string | null,
+	/**  Translatable name of the current category (`None` for user-picked items). */
+	nameKey: string | null,
+	/**  Name of the file or folder being deleted. */
+	currentName: string | null,
+	step: CleanStep,
+	/**  Targets finished and total targets. */
 	done: number,
 	total: number,
 	freedBytes: number,
+	/**  Planned bytes already handled and planned bytes of the whole plan. */
+	bytesDone: number,
+	bytesTotal: number,
+	filesDone: number,
 };
 
 export type CleanReport = CleanReport_Serialize | CleanReport_Deserialize;
@@ -258,6 +278,9 @@ export type CleanSelection_Serialize = {
 	/**  Delete user-picked files permanently instead of sending them to the Recycle Bin. */
 	permanentUserFiles: boolean,
 };
+
+/**  What the cleaner is doing; only `Deleting` can be measured in bytes. */
+export type CleanStep = "deleting" | "emptyingBin" | "runningCommand" | "stoppingService";
 
 /**
  *  Error returned to the frontend. The message is for logs; the UI shows a translated text

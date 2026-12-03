@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatCount, formatSize, ratio } from "./format";
+import { formatCount, formatElapsed, formatSize, ratio } from "./format";
 
 describe("formatSize", () => {
   it("uses powers of 1024 and the locale decimal separator", () => {
@@ -33,5 +33,13 @@ describe("ratio", () => {
     expect(ratio(5, 10)).toBe(0.5);
     expect(ratio(20, 10)).toBe(1);
     expect(ratio(1, 0)).toBe(0);
+  });
+});
+
+describe("formatElapsed", () => {
+  it("formats minutes and hours", () => {
+    expect(formatElapsed(0)).toBe("0:00");
+    expect(formatElapsed(65_900)).toBe("1:05");
+    expect(formatElapsed(3_725_000)).toBe("1:02:05");
   });
 });

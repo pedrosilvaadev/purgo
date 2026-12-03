@@ -18,6 +18,10 @@ interface CleanState {
   progress: CleanProgress_Serialize | null;
   report: CleanReport | null;
   error: ErrorKind | null;
+  /** When the cleanup was confirmed (ms since epoch), for the elapsed time. */
+  startedAt: number | null;
+  /** Last time the progress actually moved (bytes, files or step). */
+  changedAt: number | null;
   /** Bytes cleaned by real (not simulated) runs since the app started. Not persisted. */
   session: { freedBytes: number; recycledBytes: number };
   /** Refreshes the screen that started the cleanup (after a real, not simulated, run). */
@@ -43,6 +47,8 @@ export const useCleanStore = create<CleanState>()((set, get) => ({
   progress: null,
   report: null,
   error: null,
+  startedAt: null,
+  changedAt: null,
   session: { freedBytes: 0, recycledBytes: 0 },
   onFinished: null,
 
@@ -66,9 +72,18 @@ export const useCleanStore = create<CleanState>()((set, get) => ({
   confirm: async () => {
     const { plan, phase } = get();
     if (plan === null || phase !== "confirm") return;
-    set({ phase: "cleaning", progress: null });
+    const startedAt = Date.now();
+    set({ phase: "cleaning", progress: null, startedAt, changedAt: startedAt });
     const unlisten = await onEvent(CLEAN_PROGRESS_EVENT, (progress) => {
-      set({ progress });
+      set((state) => {
+        const prev = state.progress;
+        const changed =
+          prev === null ||
+          prev.bytesDone !== progress.bytesDone ||
+          prev.filesDone !== progress.filesDone ||
+          prev.step !== progress.step;
+        return { progress, changedAt: changed ? Date.now() : state.changedAt };
+      });
     });
     try {
       const report = await commands.executeCleanPlan(plan.id);
@@ -94,6 +109,15 @@ export const useCleanStore = create<CleanState>()((set, get) => ({
   },
 
   close: () => {
-    set({ phase: "idle", plan: null, progress: null, report: null, error: null, onFinished: null });
+    set({
+      phase: "idle",
+      plan: null,
+      progress: null,
+      report: null,
+      error: null,
+      startedAt: null,
+      changedAt: null,
+      onFinished: null,
+    });
   },
 }));

@@ -10,6 +10,7 @@ pub mod history;
 pub mod migration;
 pub mod plan;
 pub mod processes;
+pub mod progress;
 pub mod recycle_bin;
 pub mod safety;
 pub mod scanner;

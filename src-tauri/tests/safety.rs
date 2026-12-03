@@ -617,3 +617,38 @@ fn authorized_item_swapped_for_a_junction_is_not_deleted() {
     assert!(delete_permanently(&item).is_err());
     assert!(f.profile(r"Documents\report.docx").exists());
 }
+
+#[test]
+fn delete_tree_reports_only_the_files_it_removed() {
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    let f = Fixture::new();
+    let victim = f.env.temp.join("tree");
+    write_file(&victim.join("a.tmp"), 10);
+    write_file(&victim.join(r"sub\b.tmp"), 20);
+    write_file(&victim.join(r"sub\keep.log"), 40);
+    let scope = f.scope("user-temp");
+    let item = f.auth.authorize(&victim, &cat(&scope)).unwrap();
+
+    let bytes = AtomicU64::new(0);
+    let files = AtomicU64::new(0);
+    let keep = |path: &Path, _: &fs::Metadata| path.extension().is_some_and(|e| e == "log");
+    let outcome = purgo_lib::safety::delete_tree(
+        &item,
+        true,
+        &keep,
+        &purgo_lib::cancel::CancelToken::new(),
+        &|b, n| {
+            bytes.fetch_add(b, Ordering::Relaxed);
+            files.fetch_add(n, Ordering::Relaxed);
+        },
+    );
+
+    assert_eq!(bytes.load(Ordering::Relaxed), 30);
+    assert_eq!(files.load(Ordering::Relaxed), 2);
+    assert_eq!(
+        (outcome.freed_bytes, outcome.deleted_files, outcome.kept),
+        (30, 2, 1)
+    );
+    assert!(victim.join(r"sub\keep.log").exists());
+}

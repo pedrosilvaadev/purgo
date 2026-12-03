@@ -250,6 +250,16 @@
     "title": "Cleaning…",
     "running": "{{size}} freed so far",
     "progress": "Cleanup progress",
+    "step": {
+      "deleting": "Deleting: {{name}}",
+      "deletingGeneric": "Deleting files…",
+      "emptyingBin": "Emptying the Recycle Bin…",
+      "runningCommand": "Running a cleanup command: {{name}}",
+      "stoppingService": "Stopping a service to release its files…"
+    },
+    "filesRemoved_one": "{{formatted}} file removed",
+    "filesRemoved_other": "{{formatted}} files removed",
+    "elapsed": "Elapsed time: {{time}}",
     "failedTitle": "Could not clean"
   },
   "result": {

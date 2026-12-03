@@ -250,6 +250,16 @@
     "title": "Limpando…",
     "running": "{{size}} liberados até agora",
     "progress": "Progresso da limpeza",
+    "step": {
+      "deleting": "Excluindo: {{name}}",
+      "deletingGeneric": "Excluindo arquivos…",
+      "emptyingBin": "Esvaziando a Lixeira…",
+      "runningCommand": "Executando um comando de limpeza: {{name}}",
+      "stoppingService": "Parando um serviço para liberar os arquivos…"
+    },
+    "filesRemoved_one": "{{formatted}} arquivo removido",
+    "filesRemoved_other": "{{formatted}} arquivos removidos",
+    "elapsed": "Tempo decorrido: {{time}}",
     "failedTitle": "Não foi possível limpar"
   },
   "result": {

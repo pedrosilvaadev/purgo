@@ -1,0 +1,86 @@
+import { act, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it } from "vitest";
+import { useCleanStore } from "../features/clean/store";
+import { useLanguageStore } from "../i18n";
+import type { CleanProgress_Serialize } from "../lib/bindings";
+import { renderWithProviders } from "../test/utils";
+import { CleanDialog } from "./CleanDialog";
+
+function progress(overrides: Partial<CleanProgress_Serialize>): CleanProgress_Serialize {
+  return {
+    categoryId: null,
+    nameKey: null,
+    currentName: null,
+    step: "deleting",
+    done: 0,
+    total: 3,
+    freedBytes: 0,
+    bytesDone: 0,
+    bytesTotal: 1000,
+    filesDone: 0,
+    ...overrides,
+  };
+}
+
+function startCleaning(value: CleanProgress_Serialize | null, changedAgoMs = 0) {
+  const now = Date.now();
+  useCleanStore.setState({
+    phase: "cleaning",
+    progress: value,
+    startedAt: now - 65_000,
+    changedAt: now - changedAgoMs,
+  });
+}
+
+beforeEach(() => {
+  useLanguageStore.getState().setPreference("en");
+  useCleanStore.getState().close();
+});
+
+describe("CleanDialog while cleaning", () => {
+  it("is indeterminate before the first event", () => {
+    startCleaning(null);
+    renderWithProviders(<CleanDialog />);
+    expect(screen.getByRole("progressbar")).not.toHaveAttribute("aria-valuenow");
+    expect(screen.getByText("Deleting files…")).toBeInTheDocument();
+  });
+
+  it("shows the bar by bytes, the current item, files and elapsed time", () => {
+    startCleaning(
+      progress({
+        currentName: "Cache",
+        bytesDone: 250,
+        filesDone: 1234,
+        freedBytes: 2048,
+      }),
+    );
+    renderWithProviders(<CleanDialog />);
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "25");
+    expect(screen.getByText("Deleting: Cache")).toBeInTheDocument();
+    expect(screen.getByText("1,234 files removed")).toBeInTheDocument();
+    expect(screen.getByText("2 KB freed so far")).toBeInTheDocument();
+    expect(screen.getByText(/Elapsed time: 1:0\d/)).toBeInTheDocument();
+  });
+
+  it("describes steps that cannot be measured and goes indeterminate", () => {
+    startCleaning(progress({ step: "emptyingBin", bytesDone: 500 }));
+    renderWithProviders(<CleanDialog />);
+    expect(screen.getByText("Emptying the Recycle Bin…")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar")).not.toHaveAttribute("aria-valuenow");
+  });
+
+  it("goes indeterminate when nothing changed for two seconds", () => {
+    startCleaning(progress({ currentName: "Cache", bytesDone: 500 }), 2500);
+    renderWithProviders(<CleanDialog />);
+    expect(screen.getByRole("progressbar")).not.toHaveAttribute("aria-valuenow");
+  });
+
+  it("recovers a determinate bar when progress moves again", () => {
+    startCleaning(progress({ bytesDone: 500 }), 2500);
+    renderWithProviders(<CleanDialog />);
+    act(() => {
+      startCleaning(progress({ bytesDone: 600 }));
+    });
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "60");
+  });
+});

@@ -11,7 +11,9 @@ use common::{make_junction, snapshot_tree, write_file};
 use purgo_lib::cancel::CancelToken;
 use purgo_lib::categories::expand::EnvVars;
 use purgo_lib::categories::Catalog;
-use purgo_lib::cleaner::{execute_plan, CleanReport, SkipKind, SystemOps};
+use purgo_lib::cleaner::{
+    execute_plan, execute_plan_with, CleanProgress, CleanReport, CleanStep, SkipKind, SystemOps,
+};
 use purgo_lib::plan::{
     build_clean_plan, CleanSelection, PlanContext, StoredPlan, UserItem, UserItemKind,
 };
@@ -309,12 +311,159 @@ fn progress_reaches_the_total() {
     }
     let plan = f.plan(categories(&["npm", "recycle-bin"]), false);
     let events = Mutex::new(Vec::new());
-    execute_plan(&plan, &FakeOps::default(), &CancelToken::new(), &|p| {
-        events.lock().unwrap().push((p.done, p.total))
-    });
+    // Zero interval: nothing is throttled.
+    execute_plan_with(
+        &plan,
+        &FakeOps::default(),
+        &CancelToken::new(),
+        &|p| events.lock().unwrap().push(p),
+        Duration::ZERO,
+        &|| Duration::ZERO,
+    );
     let events = events.into_inner().unwrap();
-    assert_eq!(events.last(), Some(&(4, 4)));
-    assert!(events.windows(2).all(|w| w[0].0 < w[1].0));
+    let last = events.last().unwrap();
+    assert_eq!((last.done, last.total), (4, 4));
+    assert_eq!(last.step, CleanStep::Deleting);
+    assert_eq!(last.bytes_done, last.bytes_total);
+    assert_eq!(last.files_done, 3);
+    assert!(events.windows(2).all(|w| w[0].done <= w[1].done));
+    assert!(events
+        .windows(2)
+        .all(|w| w[0].bytes_done <= w[1].bytes_done));
+}
+
+fn collect_events(
+    plan: &StoredPlan,
+    interval: Duration,
+    clock: &(dyn Fn() -> Duration + Sync),
+) -> Vec<CleanProgress> {
+    let events = Mutex::new(Vec::new());
+    execute_plan_with(
+        plan,
+        &FakeOps::default(),
+        &CancelToken::new(),
+        &|p| events.lock().unwrap().push(p),
+        interval,
+        clock,
+    );
+    events.into_inner().unwrap()
+}
+
+#[test]
+fn bytes_progress_is_reported_per_file_and_sums_to_the_removed_size() {
+    let f = Fixture::new();
+    // One big target (a single child folder) holding many files.
+    for i in 0..20 {
+        write_file(
+            &f.env
+                .local_app_data
+                .join(r"npm-cache\_cacache\big")
+                .join(format!("f{i}")),
+            100,
+        );
+    }
+    let plan = f.plan(categories(&["npm"]), false);
+    let events = collect_events(&plan, Duration::ZERO, &|| Duration::ZERO);
+
+    assert!(events.len() > 5, "progress inside a single target");
+    let last = events.last().unwrap();
+    assert_eq!(last.bytes_total, 2_000);
+    assert_eq!(last.bytes_done, 2_000);
+    assert_eq!(last.files_done, 20);
+    assert_eq!(last.freed_bytes, 2_000);
+    assert!(events.iter().all(|e| e.bytes_done <= e.bytes_total));
+    assert!(events
+        .windows(2)
+        .all(|w| w[0].files_done <= w[1].files_done));
+    assert_eq!(events[0].name_key.as_deref(), Some("category.npm.name"));
+    assert!(events
+        .iter()
+        .any(|e| e.current_name.as_deref() == Some("big")));
+}
+
+#[test]
+fn files_kept_by_the_age_filter_are_not_counted() {
+    let f = Fixture::new();
+    let temp = &f.env.temp;
+    for name in ["old1.tmp", "old2.tmp"] {
+        write_file(&temp.join(name), 100);
+        make_old(&temp.join(name));
+    }
+    write_file(&temp.join("fresh.tmp"), 100);
+    let plan = f.plan(categories(&["user-temp"]), false);
+    let events = collect_events(&plan, Duration::ZERO, &|| Duration::ZERO);
+
+    let last = events.last().unwrap();
+    assert_eq!(last.files_done, 2);
+    assert_eq!(last.freed_bytes, 200);
+    assert!(temp.join("fresh.tmp").exists());
+}
+
+#[test]
+fn events_are_throttled_but_the_last_one_is_always_sent() {
+    let f = Fixture::new();
+    for i in 0..20 {
+        write_file(
+            &f.env
+                .local_app_data
+                .join(r"npm-cache\_cacache\big")
+                .join(format!("f{i}")),
+            10,
+        );
+    }
+    let plan = f.plan(categories(&["npm"]), false);
+    // The clock never advances: only the first and the final event get through.
+    let events = collect_events(&plan, Duration::from_millis(100), &|| Duration::ZERO);
+    assert_eq!(events.len(), 2);
+    let last = events.last().unwrap();
+    assert_eq!((last.done, last.total), (1, 1));
+    assert_eq!(last.files_done, 20);
+}
+
+#[test]
+fn recycle_bin_and_command_report_their_step_before_and_after() {
+    let f = Fixture::new();
+    let plan = f.plan(categories(&["recycle-bin", "docker"]), false);
+    let events = collect_events(&plan, Duration::from_secs(3600), &|| Duration::ZERO);
+    let steps: Vec<CleanStep> = events.iter().map(|e| e.step).collect();
+
+    let bin = steps
+        .iter()
+        .position(|s| *s == CleanStep::EmptyingBin)
+        .unwrap();
+    let cmd = steps
+        .iter()
+        .position(|s| *s == CleanStep::RunningCommand)
+        .unwrap();
+    assert!(bin < cmd);
+    // After each blocking step the next event is back to deleting, with the item counted.
+    assert_eq!(steps[bin + 1], CleanStep::Deleting);
+    assert_eq!(events[bin + 1].done, 1);
+    assert_eq!(steps[cmd + 1], CleanStep::Deleting);
+    assert_eq!(events[cmd + 1].done, 2);
+    assert_eq!(
+        events[bin].name_key.as_deref(),
+        Some("category.recycleBin.name")
+    );
+}
+
+#[test]
+fn stopping_a_service_is_reported() {
+    let f = Fixture::new();
+    write_file(
+        &f.env
+            .windir
+            .join(r"SoftwareDistribution\Download\abc\u.cab"),
+        70,
+    );
+    let plan = f.plan(categories(&["windows-update"]), false);
+    let events = collect_events(&plan, Duration::from_secs(3600), &|| Duration::ZERO);
+    let steps: Vec<CleanStep> = events.iter().map(|e| e.step).collect();
+    let stop = steps
+        .iter()
+        .position(|s| *s == CleanStep::StoppingService)
+        .unwrap();
+    assert_eq!(steps[stop + 1], CleanStep::Deleting);
 }
 
 #[test]

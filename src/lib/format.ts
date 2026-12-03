@@ -34,3 +34,13 @@ export function ratio(part: number, total: number): number {
   if (total <= 0) return 0;
   return Math.min(1, Math.max(0, part / total));
 }
+
+/** Formats an elapsed time as `m:ss` (or `h:mm:ss` from one hour on). */
+export function formatElapsed(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const seconds = String(total % 60).padStart(2, "0");
+  const minutes = Math.floor(total / 60) % 60;
+  const hours = Math.floor(total / 3600);
+  if (hours > 0) return `${hours}:${String(minutes).padStart(2, "0")}:${seconds}`;
+  return `${minutes}:${seconds}`;
+}

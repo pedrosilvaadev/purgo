@@ -375,11 +375,14 @@ impl TreeOutcome {
 ///   folders that still contain them. The authorized folder itself is never removed when
 ///   `remove_root` is false (the "contents" mode of the catalog).
 /// - Stops early when `cancel` is set.
+/// - `progress(bytes, files)` is called after each file that was really removed (possibly from
+///   several threads at once); kept and failed files are never reported.
 pub fn delete_tree(
     item: &AuthorizedPath,
     remove_root: bool,
     keep: &(dyn Fn(&Path, &fs::Metadata) -> bool + Sync),
     cancel: &crate::cancel::CancelToken,
+    progress: &(dyn Fn(u64, u64) + Sync),
 ) -> TreeOutcome {
     let mut outcome = TreeOutcome::default();
     if let Err(err) = recheck(item) {
@@ -392,14 +395,14 @@ pub fn delete_tree(
                 kept: 1,
                 ..TreeOutcome::default()
             },
-            Ok(meta) => delete_one_file(&item.path, &meta),
+            Ok(meta) => delete_one_file(&item.path, &meta, progress),
             Err(err) => TreeOutcome {
                 failures: vec![(item.path.clone(), err)],
                 ..TreeOutcome::default()
             },
         };
     }
-    let outcome = delete_dir_contents(&item.path, keep, cancel);
+    let outcome = delete_dir_contents(&item.path, keep, cancel, progress);
     if remove_root && outcome.failures.is_empty() && outcome.kept == 0 && !cancel.is_cancelled() {
         let mut outcome = outcome;
         if let Err(err) = fs::remove_dir(&item.path) {
@@ -414,6 +417,7 @@ fn delete_dir_contents(
     dir: &Path,
     keep: &(dyn Fn(&Path, &fs::Metadata) -> bool + Sync),
     cancel: &crate::cancel::CancelToken,
+    progress: &(dyn Fn(u64, u64) + Sync),
 ) -> TreeOutcome {
     use rayon::prelude::*;
 
@@ -462,14 +466,14 @@ fn delete_dir_contents(
         } else if meta.is_dir() {
             subdirs.push(path);
         } else {
-            outcome = outcome.merge(delete_one_file(&path, &meta));
+            outcome = outcome.merge(delete_one_file(&path, &meta, progress));
         }
     }
 
     let nested = subdirs
         .par_iter()
         .map(|sub| {
-            let mut inner = delete_dir_contents(sub, keep, cancel);
+            let mut inner = delete_dir_contents(sub, keep, cancel, progress);
             if inner.failures.is_empty() && inner.kept == 0 && !cancel.is_cancelled() {
                 if let Err(err) = fs::remove_dir(sub) {
                     inner.failures.push((sub.clone(), err));
@@ -481,7 +485,11 @@ fn delete_dir_contents(
     outcome.merge(nested)
 }
 
-fn delete_one_file(path: &Path, meta: &fs::Metadata) -> TreeOutcome {
+fn delete_one_file(
+    path: &Path,
+    meta: &fs::Metadata,
+    progress: &(dyn Fn(u64, u64) + Sync),
+) -> TreeOutcome {
     let mut result = fs::remove_file(path);
     if let Err(err) = &result {
         // Read-only files cannot be deleted on Windows: clear the flag once and retry.
@@ -495,11 +503,14 @@ fn delete_one_file(path: &Path, meta: &fs::Metadata) -> TreeOutcome {
         }
     }
     match result {
-        Ok(()) => TreeOutcome {
-            freed_bytes: meta.len(),
-            deleted_files: 1,
-            ..TreeOutcome::default()
-        },
+        Ok(()) => {
+            progress(meta.len(), 1);
+            TreeOutcome {
+                freed_bytes: meta.len(),
+                deleted_files: 1,
+                ..TreeOutcome::default()
+            }
+        }
         Err(err) => TreeOutcome {
             failures: vec![(path.to_path_buf(), err)],
             ..TreeOutcome::default()

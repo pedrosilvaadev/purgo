@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Button, Card, EmptyState, SizeBadge, Skeleton } from "../components";
+import { Button, Card, EmptyState, ProgressBar, SizeBadge, Skeleton } from "../components";
 import { ChevronRightIcon, SparkleIcon, WarningIcon } from "../components/icons";
 import { MAIN_CHANNELS } from "../features/navigation/channels";
 import { useNavigation } from "../features/navigation/store";
@@ -37,7 +37,6 @@ function Scanning() {
   const { t } = useTranslation();
   const locale = useLocale();
   const { progress, done, total, cancelScan } = useScanStore();
-  const pct = Math.round(ratio(done, total) * 100);
   const found = Object.values(progress).reduce((sum, p) => sum + p.bytes, 0);
 
   return (
@@ -53,19 +52,7 @@ function Scanning() {
         </div>
         <Button onClick={() => void cancelScan()}>{t("common.cancel")}</Button>
       </div>
-      <div
-        role="progressbar"
-        aria-label={t("smartScan.scanning")}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={pct}
-        className="h-2 overflow-hidden rounded-full bg-surface-2"
-      >
-        <div
-          className="h-full rounded-full bg-accent transition-[width]"
-          style={{ width: `${pct}%` }}
-        />
-      </div>
+      <ProgressBar label={t("smartScan.scanning")} value={ratio(done, total)} />
       <ul className="grid grid-cols-2 gap-x-6 gap-y-1.5">
         {CATALOG.map((entry) => {
           const p = progress[entry.id];

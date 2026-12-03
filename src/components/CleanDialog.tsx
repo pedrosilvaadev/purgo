@@ -1,16 +1,22 @@
 import { useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCleanStore, type CleanPlan, type CleanReport } from "../features/clean/store";
 import { useScanStore } from "../features/scan/store";
 import { dataKey, useLocale } from "../i18n";
-import type { PlanItemSummary_Serialize, PlanWarning_Serialize } from "../lib/bindings";
-import { formatCount, formatSize, ratio } from "../lib/format";
+import type {
+  CleanProgress_Serialize,
+  PlanItemSummary_Serialize,
+  PlanWarning_Serialize,
+} from "../lib/bindings";
+import { formatCount, formatElapsed, formatSize, ratio } from "../lib/format";
 import { queryKeys } from "../lib/tauri";
 import { Button } from "./Button";
 import { Dialog } from "./Dialog";
 import { HoldButton } from "./HoldButton";
 import { CheckIcon, ShieldIcon, WarningIcon } from "./icons";
+import { ProgressBar } from "./ProgressBar";
 import { SizeBadge } from "./SizeBadge";
 
 function SimulationNotice() {
@@ -92,26 +98,66 @@ function categoryLabel(t: TFunction, plan: CleanPlan, categoryId: string): strin
   return item?.nameKey ? t(dataKey(item.nameKey)) : categoryId;
 }
 
+/** Nothing moved for this long: the bar turns indeterminate. */
+const STALL_MS = 2000;
+
+/** Current time, refreshed every `intervalMs` while mounted. */
+function useNow(intervalMs: number): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => {
+      setNow(Date.now());
+    }, intervalMs);
+    return () => {
+      clearInterval(id);
+    };
+  }, [intervalMs]);
+  return now;
+}
+
+function stepText(t: TFunction, progress: CleanProgress_Serialize | null): string {
+  if (progress === null) return t("clean.step.deletingGeneric");
+  const name =
+    progress.nameKey !== null ? t(dataKey(progress.nameKey)) : (progress.currentName ?? "");
+  switch (progress.step) {
+    case "deleting":
+      return name === "" ? t("clean.step.deletingGeneric") : t("clean.step.deleting", { name });
+    case "runningCommand":
+      return t("clean.step.runningCommand", { name });
+    default:
+      return t(`clean.step.${progress.step}`);
+  }
+}
+
 function Cleaning() {
   const { t } = useTranslation();
   const locale = useLocale();
   const progress = useCleanStore((s) => s.progress);
-  const pct = progress ? Math.round(ratio(progress.done, progress.total) * 100) : 0;
+  const startedAt = useCleanStore((s) => s.startedAt);
+  const changedAt = useCleanStore((s) => s.changedAt);
+  const now = useNow(500);
+
+  const measurable = progress !== null && progress.step === "deleting" && progress.bytesTotal > 0;
+  const stalled = changedAt !== null && now - changedAt >= STALL_MS;
+  const value = measurable && !stalled ? ratio(progress.bytesDone, progress.bytesTotal) : null;
+  const elapsed = startedAt === null ? 0 : now - startedAt;
+
   return (
     <div className="flex flex-col gap-3">
-      <p aria-live="polite">
-        {t("clean.running", { size: formatSize(progress?.freedBytes ?? 0, locale) })}
+      <p aria-live="polite" className="truncate">
+        {stepText(t, progress)}
       </p>
-      <div
-        role="progressbar"
-        aria-label={t("clean.progress")}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={pct}
-        className="h-2 overflow-hidden rounded-full bg-surface-2"
-      >
-        <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
-      </div>
+      <ProgressBar label={t("clean.progress")} value={value} />
+      <ul className="flex flex-col gap-0.5 text-[13px] text-muted">
+        <li>{t("clean.running", { size: formatSize(progress?.freedBytes ?? 0, locale) })}</li>
+        <li>
+          {t("clean.filesRemoved", {
+            count: progress?.filesDone ?? 0,
+            formatted: formatCount(progress?.filesDone ?? 0, locale),
+          })}
+        </li>
+        <li>{t("clean.elapsed", { time: formatElapsed(elapsed) })}</li>
+      </ul>
     </div>
   );
 }

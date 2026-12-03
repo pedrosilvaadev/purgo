@@ -16,6 +16,7 @@ use crate::cancel::CancelToken;
 use crate::categories::expand::wildcard_match;
 use crate::categories::CleanMode;
 use crate::plan::{Destination, StoredPlan, WorkItem, WorkKind};
+use crate::progress::{instant_clock, ProgressTracker, EMIT_INTERVAL};
 use crate::safety::{delete_tree, move_to_recycle_bin};
 
 /// At most this many skipped entries are listed in a report; the rest are only counted.
@@ -72,10 +73,33 @@ pub struct CleanReport {
 #[serde(rename_all = "camelCase")]
 pub struct CleanProgress {
     pub category_id: Option<String>,
+    /// Translatable name of the current category (`None` for user-picked items).
+    pub name_key: Option<String>,
+    /// Name of the file or folder being deleted.
+    pub current_name: Option<String>,
+    pub step: CleanStep,
+    /// Targets finished and total targets.
     pub done: u32,
     pub total: u32,
     #[specta(type = specta_typescript::Number)]
     pub freed_bytes: u64,
+    /// Planned bytes already handled and planned bytes of the whole plan.
+    #[specta(type = specta_typescript::Number)]
+    pub bytes_done: u64,
+    #[specta(type = specta_typescript::Number)]
+    pub bytes_total: u64,
+    #[specta(type = specta_typescript::Number)]
+    pub files_done: u64,
+}
+
+/// What the cleaner is doing; only `Deleting` can be measured in bytes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum CleanStep {
+    Deleting,
+    EmptyingBin,
+    RunningCommand,
+    StoppingService,
 }
 
 /// System side effects used by the cleaner.
@@ -97,6 +121,25 @@ pub fn execute_plan(
     ops: &dyn SystemOps,
     cancel: &CancelToken,
     on_progress: &(dyn Fn(CleanProgress) + Sync),
+) -> CleanReport {
+    execute_plan_with(
+        plan,
+        ops,
+        cancel,
+        on_progress,
+        EMIT_INTERVAL,
+        &instant_clock(),
+    )
+}
+
+/// [`execute_plan`] with an explicit throttle interval and clock (for tests).
+pub fn execute_plan_with(
+    plan: &StoredPlan,
+    ops: &dyn SystemOps,
+    cancel: &CancelToken,
+    on_progress: &(dyn Fn(CleanProgress) + Sync),
+    interval: Duration,
+    clock: &(dyn Fn() -> Duration + Sync),
 ) -> CleanReport {
     let dry_run = plan.summary.dry_run;
     let mut report = CleanReport {
@@ -123,26 +166,32 @@ pub fn execute_plan(
         .iter()
         .map(|w| u32::try_from(w.targets.len().max(1)).unwrap_or(u32::MAX))
         .sum();
-    let mut done = 0u32;
+    let progress = ProgressTracker::new(
+        total,
+        plan.summary.total_bytes,
+        interval,
+        clock,
+        on_progress,
+    );
 
-    for item in &plan.work {
+    // Plan items are summarized in the same order as the work items.
+    for (index, item) in plan.work.iter().enumerate() {
         if cancel.is_cancelled() {
             report.cancelled = true;
             break;
         }
-        run_item(item, ops, dry_run, cancel, &mut report, &mut |freed| {
-            done += 1;
-            on_progress(CleanProgress {
-                category_id: item.category_id.clone(),
-                done,
-                total,
-                freed_bytes: freed,
-            });
-        });
+        let name_key = plan
+            .summary
+            .items
+            .get(index)
+            .and_then(|s| s.name_key.as_deref());
+        progress.begin_item(item.category_id.as_deref(), name_key, None);
+        run_item(item, ops, dry_run, cancel, &mut report, &progress);
     }
     if cancel.is_cancelled() {
         report.cancelled = true;
     }
+    progress.finish();
 
     if let (Some(before), Some(after)) = (free_before, ops.free_space()) {
         report.free_space_delta = Some(
@@ -158,7 +207,7 @@ fn run_item(
     dry_run: bool,
     cancel: &CancelToken,
     report: &mut CleanReport,
-    tick: &mut dyn FnMut(u64),
+    progress: &ProgressTracker,
 ) {
     let (mode, min_age, exclude, command, services) = match &item.kind {
         WorkKind::Category {
@@ -180,31 +229,38 @@ fn run_item(
 
     match mode {
         CleanMode::RecycleBin => {
+            progress.begin_target(None, 0, report.freed_bytes);
             if !dry_run {
+                progress.set_step(CleanStep::EmptyingBin);
                 match ops.empty_recycle_bin() {
                     Ok(bytes) => report.freed_bytes += bytes,
                     Err(msg) => skip(report, item, None, SkipKind::Other, msg),
                 }
             }
-            tick(report.freed_bytes);
+            progress.end_target(report.freed_bytes);
             return;
         }
         CleanMode::Command => {
+            progress.begin_target(None, 0, report.freed_bytes);
             if !dry_run && !command.is_empty() {
+                progress.set_step(CleanStep::RunningCommand);
                 if let Err(msg) = ops.run_command(command) {
                     skip(report, item, None, SkipKind::CommandFailed, msg);
                 }
             }
-            tick(report.freed_bytes);
+            progress.end_target(report.freed_bytes);
             return;
         }
         CleanMode::Contents | CleanMode::Files => {}
     }
 
-    let stopped: Vec<&String> = if dry_run {
+    let stopped: Vec<&String> = if dry_run || services.is_empty() {
         Vec::new()
     } else {
-        services.iter().filter(|s| ops.stop_service(s)).collect()
+        progress.set_step(CleanStep::StoppingService);
+        let stopped = services.iter().filter(|s| ops.stop_service(s)).collect();
+        progress.set_step(CleanStep::Deleting);
+        stopped
     };
 
     let cutoff = min_age.and_then(|age| SystemTime::now().checked_sub(age));
@@ -214,10 +270,17 @@ fn run_item(
         if cancel.is_cancelled() {
             break;
         }
+        let name = target
+            .item
+            .as_path()
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned());
+        progress.begin_target(name.as_deref(), target.bytes, report.freed_bytes);
         if dry_run {
             report.freed_bytes += target.bytes;
             report.deleted += target.files;
-            tick(report.freed_bytes);
+            progress.add_files(target.files);
+            progress.end_target(report.freed_bytes);
             continue;
         }
         match item.destination {
@@ -225,6 +288,7 @@ fn run_item(
                 Ok(()) => {
                     report.recycled_bytes += target.bytes;
                     report.deleted += target.files.max(1);
+                    progress.add_files(target.files.max(1));
                 }
                 Err(err) => skip(
                     report,
@@ -237,7 +301,9 @@ fn run_item(
             Destination::Permanent => {
                 // Catalog targets are children of a category folder: remove them entirely.
                 // User-picked node_modules are removed with their folder as well.
-                let outcome = delete_tree(&target.item, true, &keep, cancel);
+                let outcome = delete_tree(&target.item, true, &keep, cancel, &|bytes, files| {
+                    progress.files_removed(bytes, files)
+                });
                 report.freed_bytes += outcome.freed_bytes;
                 report.deleted += outcome.deleted_files;
                 for (path, err) in outcome.failures {
@@ -246,10 +312,11 @@ fn run_item(
                 }
             }
         }
-        tick(report.freed_bytes);
+        progress.end_target(report.freed_bytes);
     }
     if item.targets.is_empty() {
-        tick(report.freed_bytes);
+        progress.begin_target(None, 0, report.freed_bytes);
+        progress.end_target(report.freed_bytes);
     }
 
     for service in stopped {
