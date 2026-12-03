@@ -3,7 +3,7 @@ import { useCleanStore } from "../features/clean/store";
 import { useUpdateStore } from "../features/updates/store";
 import { Button } from "./Button";
 
-/** Shown above the screens when a newer LimpaWin is out. */
+/** Shown above the screens when a newer Purgo is out. */
 export function UpdateBanner() {
   const { t } = useTranslation();
   const { status, version, dismissed, install, dismiss } = useUpdateStore();

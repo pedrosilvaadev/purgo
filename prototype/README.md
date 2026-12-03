@@ -8,4 +8,4 @@ The prototype files were not available when the repository was created, so they 
 added yet. See [ADR 0001](../docs/decisions/0001-bootstrap-toolchain-and-scope.md).
 
 The prototype is not part of the app, is not built or tested by CI, and should not be run as a
-replacement for LimpaWin: it does not use the safety module.
+replacement for Purgo: it does not use the safety module.

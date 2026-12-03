@@ -5,12 +5,12 @@ body:
   - type: markdown
     attributes:
       value: |
-        If LimpaWin deleted something it should not have, please **do not** use this form.
+        If Purgo deleted something it should not have, please **do not** use this form.
         Report it privately as described in SECURITY.md.
   - type: input
     id: version
     attributes:
-      label: LimpaWin version
+      label: Purgo version
     validations:
       required: true
   - type: input
@@ -38,5 +38,5 @@ body:
     id: logs
     attributes:
       label: Logs
-      description: Relevant lines from %LOCALAPPDATA%\LimpaWin\logs
+      description: Relevant lines from %LOCALAPPDATA%\Purgo\logs
       render: text

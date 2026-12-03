@@ -8,15 +8,15 @@ use std::sync::Mutex;
 use std::time::{Duration, SystemTime};
 
 use common::{make_junction, snapshot_tree, write_file};
-use limpawin_lib::cancel::CancelToken;
-use limpawin_lib::categories::expand::EnvVars;
-use limpawin_lib::categories::Catalog;
-use limpawin_lib::cleaner::{execute_plan, CleanReport, SkipKind, SystemOps};
-use limpawin_lib::plan::{
+use purgo_lib::cancel::CancelToken;
+use purgo_lib::categories::expand::EnvVars;
+use purgo_lib::categories::Catalog;
+use purgo_lib::cleaner::{execute_plan, CleanReport, SkipKind, SystemOps};
+use purgo_lib::plan::{
     build_clean_plan, CleanSelection, PlanContext, StoredPlan, UserItem, UserItemKind,
 };
-use limpawin_lib::processes::ProcessSnapshot;
-use limpawin_lib::safety::{Authorizer, SafetyRoots};
+use purgo_lib::processes::ProcessSnapshot;
+use purgo_lib::safety::{Authorizer, SafetyRoots};
 use tempfile::TempDir;
 
 #[derive(Default)]

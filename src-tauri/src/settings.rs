@@ -1,4 +1,4 @@
-//! User settings (PLAN.md step 6.3), kept in `%APPDATA%\LimpaWin\settings.json`.
+//! User settings (PLAN.md step 6.3), kept in `%APPDATA%\Purgo\settings.json`.
 //!
 //! A missing or unreadable file gives the defaults; unknown or missing fields take their default,
 //! so files from older or newer versions still load. Every value is checked by [`Settings::sanitize`]
@@ -65,7 +65,7 @@ pub struct Settings {
     pub verbose_log: bool,
     /// Look for a new version at startup (step 6.4).
     pub check_updates: bool,
-    /// Background scan while LimpaWin runs in the tray. Off by default.
+    /// Background scan while Purgo runs in the tray. Off by default.
     pub scheduled_scan: ScanSchedule,
     /// After a scheduled scan, clean the categories marked `autoSafe`. Off by default, and only
     /// used while `scheduled_scan` is on.
@@ -139,9 +139,9 @@ impl SettingsStore {
         Self { path }
     }
 
-    /// `%APPDATA%\LimpaWin\settings.json`.
+    /// `%APPDATA%\Purgo\settings.json`.
     pub fn for_app_data(app_data: &Path) -> Self {
-        Self::new(app_data.join("LimpaWin").join("settings.json"))
+        Self::new(app_data.join("Purgo").join("settings.json"))
     }
 
     pub fn path(&self) -> &Path {

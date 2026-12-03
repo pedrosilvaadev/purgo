@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use limpawin_lib::settings::{Language, ScanSchedule, Settings, SettingsStore, Theme};
+use purgo_lib::settings::{Language, ScanSchedule, Settings, SettingsStore, Theme};
 use tempfile::TempDir;
 
 #[test]
@@ -31,7 +31,7 @@ fn saves_and_loads_every_field() {
         auto_clean: true,
     };
     store.save(&settings).unwrap();
-    assert!(store.path().ends_with(r"LimpaWin\settings.json"));
+    assert!(store.path().ends_with(r"Purgo\settings.json"));
     assert_eq!(store.load(), settings);
     // No temporary file is left behind.
     let names: Vec<_> = std::fs::read_dir(store.path().parent().unwrap())

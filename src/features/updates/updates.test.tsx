@@ -49,7 +49,7 @@ describe("updates", () => {
   it("offers a newer version and installs it, then restarts", async () => {
     renderWithProviders(<Shell />);
     await act(() => useUpdateStore.getState().check());
-    expect(screen.getByText("LimpaWin 0.2.0 is available.")).toBeInTheDocument();
+    expect(screen.getByText("Purgo 0.2.0 is available.")).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Install and restart" }));
     expect(updater.installed).toBe(1);
@@ -60,7 +60,7 @@ describe("updates", () => {
     renderWithProviders(<Shell />);
     await act(() => useUpdateStore.getState().check());
     await userEvent.click(screen.getByRole("button", { name: "Later" }));
-    expect(screen.queryByText("LimpaWin 0.2.0 is available.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Purgo 0.2.0 is available.")).not.toBeInTheDocument();
   });
 
   it("does not install while a cleanup runs", async () => {

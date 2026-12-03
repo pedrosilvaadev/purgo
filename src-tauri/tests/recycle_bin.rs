@@ -1,5 +1,5 @@
-use limpawin_lib::recycle_bin::RecycleBinUsage;
-use limpawin_lib::scanner::categories::RecycleBinProbe;
+use purgo_lib::recycle_bin::RecycleBinUsage;
+use purgo_lib::scanner::categories::RecycleBinProbe;
 
 struct Fake(Option<(u64, u64)>);
 

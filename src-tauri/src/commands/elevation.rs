@@ -12,7 +12,7 @@ pub fn is_elevated(state: State<'_, AppState>) -> bool {
     state.elevated
 }
 
-/// Relaunches LimpaWin as administrator (UAC prompt) and closes this instance. Refused while a
+/// Relaunches Purgo as administrator (UAC prompt) and closes this instance. Refused while a
 /// cleanup runs. Declining the prompt returns `cancelled` and the app keeps running.
 #[tauri::command]
 #[specta::specta]

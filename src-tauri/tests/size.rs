@@ -4,12 +4,12 @@ use std::fs;
 use std::time::Duration;
 
 use common::*;
-use limpawin_lib::cancel::CancelToken;
-use limpawin_lib::scanner::size::{dir_size, SizeOptions};
-use limpawin_lib::scanner::ScanError;
+use purgo_lib::cancel::CancelToken;
+use purgo_lib::scanner::size::{dir_size, SizeOptions};
+use purgo_lib::scanner::ScanError;
 use tempfile::TempDir;
 
-fn size(path: &std::path::Path) -> limpawin_lib::scanner::size::SizeResult {
+fn size(path: &std::path::Path) -> purgo_lib::scanner::size::SizeResult {
     dir_size(path, &SizeOptions::default(), &CancelToken::new()).unwrap()
 }
 

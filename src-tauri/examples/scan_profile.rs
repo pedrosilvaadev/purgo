@@ -5,12 +5,12 @@
 
 use std::time::Instant;
 
-use limpawin_lib::cancel::CancelToken;
-use limpawin_lib::categories::expand::EnvVars;
-use limpawin_lib::categories::Catalog;
-use limpawin_lib::processes::ProcessSnapshot;
-use limpawin_lib::recycle_bin::SystemRecycleBin;
-use limpawin_lib::scanner::categories::scan_categories;
+use purgo_lib::cancel::CancelToken;
+use purgo_lib::categories::expand::EnvVars;
+use purgo_lib::categories::Catalog;
+use purgo_lib::processes::ProcessSnapshot;
+use purgo_lib::recycle_bin::SystemRecycleBin;
+use purgo_lib::scanner::categories::scan_categories;
 
 fn main() -> anyhow::Result<()> {
     let env =

@@ -57,7 +57,7 @@ export const useScheduleStore = create<ScheduleState>()(
         set({ lastRunMs });
       },
     }),
-    { name: "limpawin.schedule" },
+    { name: "purgo.schedule" },
   ),
 );
 

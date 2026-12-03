@@ -18,7 +18,7 @@ export const useThemeStore = create<ThemeState>()(
         set({ mode });
       },
     }),
-    { name: "limpawin.theme" },
+    { name: "purgo.theme" },
   ),
 );
 

@@ -93,7 +93,7 @@ function useTray() {
       await TrayIcon.new({
         id: TRAY_ID,
         ...(icon === null ? {} : { icon }),
-        tooltip: "LimpaWin",
+        tooltip: "Purgo",
         menu,
         showMenuOnLeftClick: false,
         action: (event) => {
@@ -109,7 +109,7 @@ function useTray() {
 }
 
 /**
- * Runs the scheduled scan while LimpaWin is open, and closes the window to the tray while a
+ * Runs the scheduled scan while Purgo is open, and closes the window to the tray while a
  * schedule is on, so the scan can still run (ADR 0006).
  */
 function useScheduler() {

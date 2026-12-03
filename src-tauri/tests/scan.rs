@@ -4,12 +4,12 @@ use std::collections::HashSet;
 use std::sync::Mutex;
 
 use common::write_file;
-use limpawin_lib::cancel::CancelToken;
-use limpawin_lib::categories::expand::EnvVars;
-use limpawin_lib::categories::Catalog;
-use limpawin_lib::processes::ProcessSnapshot;
-use limpawin_lib::scanner::categories::{scan_categories, RecycleBinProbe, ScanProgress};
-use limpawin_lib::scanner::ScanError;
+use purgo_lib::cancel::CancelToken;
+use purgo_lib::categories::expand::EnvVars;
+use purgo_lib::categories::Catalog;
+use purgo_lib::processes::ProcessSnapshot;
+use purgo_lib::scanner::categories::{scan_categories, RecycleBinProbe, ScanProgress};
+use purgo_lib::scanner::ScanError;
 use tempfile::TempDir;
 
 struct FakeRecycleBin(u64, u64);

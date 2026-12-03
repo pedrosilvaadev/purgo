@@ -6,7 +6,7 @@ import { ShieldIcon } from "./icons";
 
 /**
  * Shown above a list with admin-only categories while the app is not elevated. The button
- * relaunches LimpaWin as administrator (UAC prompt); see ADR 0004.
+ * relaunches Purgo as administrator (UAC prompt); see ADR 0004.
  */
 export function AdminBanner() {
   const { t } = useTranslation();

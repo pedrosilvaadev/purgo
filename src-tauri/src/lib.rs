@@ -7,6 +7,7 @@ pub mod commands;
 pub mod disk;
 pub mod elevation;
 pub mod history;
+pub mod migration;
 pub mod plan;
 pub mod processes;
 pub mod recycle_bin;
@@ -93,6 +94,11 @@ pub fn run() {
         eprintln!("{error}");
     }
 
+    // Before AppState loads settings and history from the new folders (PLAN.md step 8.4).
+    if let Some(env) = categories::expand::EnvVars::from_process() {
+        migration::migrate_data_folders(&env);
+    }
+
     let result = tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
@@ -117,7 +123,7 @@ pub fn run() {
         .run(tauri::generate_context!());
 
     if let Err(err) = result {
-        eprintln!("LimpaWin failed to start: {err}");
+        eprintln!("Purgo failed to start: {err}");
         std::process::exit(1);
     }
 }

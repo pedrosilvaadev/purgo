@@ -48,7 +48,7 @@ export const useLanguageStore = create<LanguageState>()(
         void i18n.changeLanguage(resolveLanguage(preference));
       },
     }),
-    { name: "limpawin.language" },
+    { name: "purgo.language" },
   ),
 );
 

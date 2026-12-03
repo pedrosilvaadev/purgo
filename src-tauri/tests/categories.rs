@@ -3,8 +3,8 @@ mod common;
 use std::path::Path;
 
 use common::write_file;
-use limpawin_lib::categories::expand::EnvVars;
-use limpawin_lib::categories::{Catalog, CleanMode, Group};
+use purgo_lib::categories::expand::EnvVars;
+use purgo_lib::categories::{Catalog, CleanMode, Group};
 use tempfile::TempDir;
 
 #[test]

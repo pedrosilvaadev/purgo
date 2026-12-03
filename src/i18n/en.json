@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "LimpaWin",
+    "name": "Purgo",
     "tagline": "Safe, transparent disk cleanup"
   },
   "language": {
@@ -183,7 +183,7 @@
     "remove": "Remove",
     "removeFolder": "Remove {{folder}}",
     "checkUpdates": "Check for updates",
-    "checkUpdatesHelp": "On launch, checks whether a new version of LimpaWin is out.",
+    "checkUpdatesHelp": "On launch, checks whether a new version of Purgo is out.",
     "reset": "Restore defaults",
     "resetConfirm": "Put every setting back to its default?",
     "resetYes": "Restore",
@@ -191,7 +191,7 @@
   },
   "comingSoon": {
     "title": "Under construction",
-    "description": "This channel arrives in a later LimpaWin step."
+    "description": "This channel arrives in a later Purgo step."
   },
   "common": {
     "cancel": "Cancel",
@@ -364,13 +364,13 @@
     }
   },
   "tray": {
-    "open": "Open LimpaWin",
+    "open": "Open Purgo",
     "scan": "Scan now",
     "quit": "Quit"
   },
   "schedule": {
     "found": "You can free {{size}}",
-    "foundBody": "The scheduled scan finished. Open LimpaWin to review before cleaning.",
+    "foundBody": "The scheduled scan finished. Open Purgo to review before cleaning.",
     "cleaned": "Auto clean freed {{size}}",
     "cleanedDryRun": "Auto clean (simulation): {{size}}",
     "cleanedBody": "Only caches that apps rebuild. See the history for details.",
@@ -378,13 +378,13 @@
     "off": "Off",
     "weekly": "Weekly",
     "monthly": "Monthly",
-    "help": "Runs only while LimpaWin is open or in the tray: closing the window keeps it in the tray. It only tells you how much can be freed.",
+    "help": "Runs only while Purgo is open or in the tray: closing the window keeps it in the tray. It only tells you how much can be freed.",
     "autoClean": "Auto clean",
     "autoCleanHelp": "After the scheduled scan, cleans only caches that apps rebuild. Follows simulation mode and is recorded in the history."
   },
   "update": {
-    "available": "LimpaWin {{version}} is available.",
-    "installing": "Downloading and installing LimpaWin {{version}}. The app will restart.",
+    "available": "Purgo {{version}} is available.",
+    "installing": "Downloading and installing Purgo {{version}}. The app will restart.",
     "install": "Install and restart",
     "later": "Later",
     "checkNow": "Check now",

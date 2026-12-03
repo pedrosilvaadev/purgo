@@ -4,15 +4,15 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use common::{make_junction, snapshot_tree, write_file};
-use limpawin_lib::cancel::CancelToken;
-use limpawin_lib::categories::expand::EnvVars;
-use limpawin_lib::categories::Catalog;
-use limpawin_lib::plan::{
+use purgo_lib::cancel::CancelToken;
+use purgo_lib::categories::expand::EnvVars;
+use purgo_lib::categories::Catalog;
+use purgo_lib::plan::{
     build_clean_plan, CleanSelection, Destination, PlanContext, PlanError, PlanStore, UserItem,
     UserItemKind, WarningCode, PLAN_TTL,
 };
-use limpawin_lib::processes::ProcessSnapshot;
-use limpawin_lib::safety::{Authorizer, SafetyRoots};
+use purgo_lib::processes::ProcessSnapshot;
+use purgo_lib::safety::{Authorizer, SafetyRoots};
 use tempfile::TempDir;
 
 struct Fixture {
@@ -55,7 +55,7 @@ impl Fixture {
         &self,
         selection: &CleanSelection,
         processes: &ProcessSnapshot,
-    ) -> limpawin_lib::plan::StoredPlan {
+    ) -> purgo_lib::plan::StoredPlan {
         self.build_as(selection, processes, false)
     }
 
@@ -64,7 +64,7 @@ impl Fixture {
         selection: &CleanSelection,
         processes: &ProcessSnapshot,
         elevated: bool,
-    ) -> limpawin_lib::plan::StoredPlan {
+    ) -> purgo_lib::plan::StoredPlan {
         build_clean_plan(
             selection,
             &PlanContext {

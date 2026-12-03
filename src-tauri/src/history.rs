@@ -1,8 +1,8 @@
 //! Cleaning history (PLAN.md section 4, rule 11).
 //!
 //! Every executed plan, simulated or not, appends one JSON line to
-//! `%LOCALAPPDATA%\LimpaWin\history.jsonl` with the date, categories, bytes and destination.
-//! Individual paths are written only when the detailed log is on. The file lives in LimpaWin's
+//! `%LOCALAPPDATA%\Purgo\history.jsonl` with the date, categories, bytes and destination.
+//! Individual paths are written only when the detailed log is on. The file lives in Purgo's
 //! own folder, which the safety rules never let a cleanup touch.
 
 use std::fs::{self, OpenOptions};
@@ -93,9 +93,9 @@ impl History {
         }
     }
 
-    /// `%LOCALAPPDATA%\LimpaWin\history.jsonl`.
+    /// `%LOCALAPPDATA%\Purgo\history.jsonl`.
     pub fn for_local_app_data(local_app_data: &Path) -> Self {
-        Self::in_dir(&local_app_data.join("LimpaWin"))
+        Self::in_dir(&local_app_data.join("Purgo"))
     }
 
     pub fn path(&self) -> &Path {

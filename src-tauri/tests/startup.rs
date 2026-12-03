@@ -3,7 +3,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, UNIX_EPOCH};
 
-use limpawin_lib::startup::{
+use purgo_lib::startup::{
     approved_is_enabled, approved_value, executable_of, list_items, parse_tasks_xml, set_enabled,
     RawEntry, StartupItem, StartupSource, StartupSystem, ToggleError, WindowsStartup,
 };

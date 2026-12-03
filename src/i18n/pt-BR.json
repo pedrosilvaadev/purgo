@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "LimpaWin",
+    "name": "Purgo",
     "tagline": "Limpeza de disco segura e transparente"
   },
   "language": {
@@ -183,7 +183,7 @@
     "remove": "Remover",
     "removeFolder": "Remover {{folder}}",
     "checkUpdates": "Procurar atualizações",
-    "checkUpdatesHelp": "Ao abrir, verifica se há uma versão nova do LimpaWin.",
+    "checkUpdatesHelp": "Ao abrir, verifica se há uma versão nova do Purgo.",
     "reset": "Restaurar padrões",
     "resetConfirm": "Voltar todas as configurações ao padrão?",
     "resetYes": "Restaurar",
@@ -191,7 +191,7 @@
   },
   "comingSoon": {
     "title": "Em construção",
-    "description": "Este canal chega numa próxima etapa do LimpaWin."
+    "description": "Este canal chega numa próxima etapa do Purgo."
   },
   "common": {
     "cancel": "Cancelar",
@@ -364,13 +364,13 @@
     }
   },
   "tray": {
-    "open": "Abrir LimpaWin",
+    "open": "Abrir Purgo",
     "scan": "Varrer agora",
     "quit": "Sair"
   },
   "schedule": {
     "found": "Você pode liberar {{size}}",
-    "foundBody": "A varredura agendada terminou. Abra o LimpaWin para revisar antes de limpar.",
+    "foundBody": "A varredura agendada terminou. Abra o Purgo para revisar antes de limpar.",
     "cleaned": "Limpeza automática liberou {{size}}",
     "cleanedDryRun": "Limpeza automática (simulação): {{size}}",
     "cleanedBody": "Só caches que os apps recriam. Veja os detalhes no histórico.",
@@ -378,13 +378,13 @@
     "off": "Desligada",
     "weekly": "Semanal",
     "monthly": "Mensal",
-    "help": "Só roda com o LimpaWin aberto ou na bandeja: fechar a janela o mantém na bandeja. Ela apenas avisa quanto dá para liberar.",
+    "help": "Só roda com o Purgo aberto ou na bandeja: fechar a janela o mantém na bandeja. Ela apenas avisa quanto dá para liberar.",
     "autoClean": "Limpeza automática",
     "autoCleanHelp": "Depois da varredura agendada, limpa sozinha apenas caches que os apps recriam. Respeita o modo simulação e fica no histórico."
   },
   "update": {
-    "available": "O LimpaWin {{version}} está disponível.",
-    "installing": "Baixando e instalando o LimpaWin {{version}}. O app vai reiniciar.",
+    "available": "O Purgo {{version}} está disponível.",
+    "installing": "Baixando e instalando o Purgo {{version}}. O app vai reiniciar.",
     "install": "Instalar e reiniciar",
     "later": "Depois",
     "checkNow": "Procurar agora",

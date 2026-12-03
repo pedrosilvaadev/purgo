@@ -6,14 +6,14 @@ use std::fs;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use common::{snapshot_tree, write_file};
-use limpawin_lib::cancel::CancelToken;
-use limpawin_lib::categories::expand::EnvVars;
-use limpawin_lib::categories::Catalog;
-use limpawin_lib::cleaner::{execute_plan, CleanReport, SystemOps};
-use limpawin_lib::history::{plan_paths, History, HistoryEntry, HISTORY_FILE};
-use limpawin_lib::plan::{build_clean_plan, CleanSelection, Destination, PlanContext, StoredPlan};
-use limpawin_lib::processes::ProcessSnapshot;
-use limpawin_lib::safety::{Authorizer, SafetyRoots};
+use purgo_lib::cancel::CancelToken;
+use purgo_lib::categories::expand::EnvVars;
+use purgo_lib::categories::Catalog;
+use purgo_lib::cleaner::{execute_plan, CleanReport, SystemOps};
+use purgo_lib::history::{plan_paths, History, HistoryEntry, HISTORY_FILE};
+use purgo_lib::plan::{build_clean_plan, CleanSelection, Destination, PlanContext, StoredPlan};
+use purgo_lib::processes::ProcessSnapshot;
+use purgo_lib::safety::{Authorizer, SafetyRoots};
 use tempfile::TempDir;
 
 struct NoOps;
@@ -111,12 +111,12 @@ fn dry_run_deletes_nothing_and_the_history_says_simulation() {
 }
 
 #[test]
-fn history_lives_in_the_limpawin_folder() {
+fn history_lives_in_the_purgo_folder() {
     let (_tmp, env) = profile();
     let history = History::for_local_app_data(&env.local_app_data);
     assert_eq!(
         history.path(),
-        env.local_app_data.join("LimpaWin").join(HISTORY_FILE)
+        env.local_app_data.join("Purgo").join(HISTORY_FILE)
     );
 }
 

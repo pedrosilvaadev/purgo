@@ -1,6 +1,6 @@
 //! Administrator rights for the few catalog categories that need them (PLAN.md step 4.6).
 //!
-//! LimpaWin runs without elevation. To clean an admin-only category the user relaunches the
+//! Purgo runs without elevation. To clean an admin-only category the user relaunches the
 //! whole app as administrator (UAC prompt); see ADR 0004. There is no elevated helper process.
 
 use std::ffi::OsString;

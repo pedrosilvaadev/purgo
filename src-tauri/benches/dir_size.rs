@@ -1,19 +1,19 @@
 //! Benchmark for PLAN.md section 7: measure a 500k-file folder in under 8 s.
 //!
 //! Run with `cargo bench --bench dir_size`. Override the file count with
-//! `LIMPAWIN_BENCH_FILES`. The fixture is built inside a TempDir and removed afterwards.
+//! `PURGO_BENCH_FILES`. The fixture is built inside a TempDir and removed afterwards.
 
 use std::fs;
 use std::time::Instant;
 
-use limpawin_lib::cancel::CancelToken;
-use limpawin_lib::scanner::size::{dir_size, SizeOptions};
+use purgo_lib::cancel::CancelToken;
+use purgo_lib::scanner::size::{dir_size, SizeOptions};
 use rayon::prelude::*;
 
 const FILES_PER_DIR: usize = 250;
 
 fn main() {
-    let total: usize = std::env::var("LIMPAWIN_BENCH_FILES")
+    let total: usize = std::env::var("PURGO_BENCH_FILES")
         .ok()
         .and_then(|v| v.parse().ok())
         .unwrap_or(500_000);

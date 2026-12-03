@@ -4,20 +4,20 @@ use std::fs;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use common::*;
-use limpawin_lib::cancel::CancelToken;
-use limpawin_lib::scanner::large_files::{
+use purgo_lib::cancel::CancelToken;
+use purgo_lib::scanner::large_files::{
     find_large_files, is_skipped_dir, LargeFilesProgress, MIN_MIN_BYTES,
 };
-use limpawin_lib::scanner::ScanError;
+use purgo_lib::scanner::ScanError;
 use tempfile::TempDir;
 
 const MB: usize = 1024 * 1024;
 
-fn scan(root: &std::path::Path, min: u64) -> limpawin_lib::scanner::large_files::LargeFilesScan {
+fn scan(root: &std::path::Path, min: u64) -> purgo_lib::scanner::large_files::LargeFilesScan {
     find_large_files(root, min, &CancelToken::new(), &|_| {}).unwrap()
 }
 
-fn names(scan: &limpawin_lib::scanner::large_files::LargeFilesScan) -> Vec<String> {
+fn names(scan: &purgo_lib::scanner::large_files::LargeFilesScan) -> Vec<String> {
     scan.files
         .iter()
         .map(|f| f.path.file_name().unwrap().to_string_lossy().into_owned())

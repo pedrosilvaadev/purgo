@@ -1,10 +1,10 @@
-# LimpaWin
+# Purgo
 
 An open-source disk cleaner for Windows 10 and 11, built for developers and power users.
 
 Gigabytes disappear on Windows into developer tool caches (npm, pnpm, pip, NuGet…), browser
 caches, Electron apps (VS Code, Cursor, Claude, Discord), forgotten `node_modules` folders and
-old large files. The built-in tools (Disk Cleanup, Storage Sense) miss most of it. LimpaWin
+old large files. The built-in tools (Disk Cleanup, Storage Sense) miss most of it. Purgo
 finds it:
 
 - **Smart Scan:** a read-only scan that shows how much space you can recover, by category.
@@ -15,7 +15,7 @@ finds it:
   deletion.
 
 > [!WARNING]
-> LimpaWin deletes files. Every deletion goes through a single, heavily tested safety module,
+> Purgo deletes files. Every deletion goes through a single, heavily tested safety module,
 > but no software is bug-free. Run it with `--dry-run` first to see exactly what it would do,
 > and keep backups of anything you care about. See [SECURITY.md](SECURITY.md) to report a case
 > where it deleted something it should not have.
@@ -50,14 +50,14 @@ pnpm tauri build    # build the installers
 
 ### Simulation mode and history
 
-Start the app with `--dry-run` (for a dev build: `src-tauri\target\debug\limpawin.exe --dry-run`)
+Start the app with `--dry-run` (for a dev build: `src-tauri\target\debug\purgo.exe --dry-run`)
 to simulate every cleanup: nothing is deleted and the report says "simulation". The same mode
 can be turned on in Settings. Every cleanup, simulated or not, adds one line to
-`%LOCALAPPDATA%\LimpaWin\history.jsonl` with the date, categories, bytes and destination.
+`%LOCALAPPDATA%\Purgo\history.jsonl` with the date, categories, bytes and destination.
 
 ### Administrator rights
 
-LimpaWin runs as a standard user. Windows Temp and the Windows Update download cache need
+Purgo runs as a standard user. Windows Temp and the Windows Update download cache need
 administrator rights. Their group shows a "Reopen as administrator" button, which restarts the
 app after the UAC prompt ([ADR 0004](docs/decisions/0004-elevation-by-relaunching.md)).
 Without it, protected files are skipped and listed in the report.
@@ -73,7 +73,7 @@ Coming soon. They will live in [docs/screenshots](docs/screenshots).
 - [ ] Later: uninstaller with leftover removal, external drives, `winget upgrade`, a CLI,
       macOS and Linux.
 
-LimpaWin will never "optimize the registry", "speed up your PC", "clean RAM" or send
+Purgo will never "optimize the registry", "speed up your PC", "clean RAM" or send
 telemetry.
 
 ## Contributing

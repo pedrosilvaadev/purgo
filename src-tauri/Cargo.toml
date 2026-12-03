@@ -1,8 +1,8 @@
 [package]
-name = "limpawin"
+name = "purgo"
 version = "0.1.0"
 description = "Open-source disk cleaner for Windows"
-authors = ["LimpaWin contributors"]
+authors = ["Purgo contributors"]
 license = "MIT"
 edition = "2021"
 rust-version = "1.85"
@@ -10,7 +10,7 @@ rust-version = "1.85"
 [lib]
 # The `_lib` suffix avoids a name clash between the bin and lib on Windows
 # (https://github.com/rust-lang/cargo/issues/8519).
-name = "limpawin_lib"
+name = "purgo_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

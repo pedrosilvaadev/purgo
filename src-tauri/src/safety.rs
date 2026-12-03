@@ -56,7 +56,7 @@ pub enum Denied {
     ReadOnlyVolume,
     #[error("{0} is a junction, symbolic link or other reparse point")]
     ReparsePoint(String),
-    #[error("outside the folders LimpaWin may clean")]
+    #[error("outside the folders Purgo may clean")]
     OutsideAllowedRoots,
     #[error("an allowed root itself is never deleted, only its contents")]
     IsAllowedRoot,
@@ -66,7 +66,7 @@ pub enum Denied {
     Protected(String),
     #[error("belongs to another user")]
     OtherUser,
-    #[error("LimpaWin's own folder")]
+    #[error("Purgo's own folder")]
     OwnAppFolder,
     #[error("browser profile data outside the catalog cache folders")]
     BrowserProfile,
@@ -112,7 +112,7 @@ pub struct SafetyRoots {
     pub secrets: Vec<PathBuf>,
     /// Browser user-data folders. Only catalog cache folders inside them may be deleted.
     pub browser_profiles: Vec<PathBuf>,
-    /// LimpaWin's own data and install folders.
+    /// Purgo's own data and install folders.
     pub own_app: Vec<PathBuf>,
 }
 
@@ -169,13 +169,19 @@ impl SafetyRoots {
             user_content,
             secrets: SECRET_DIRS.iter().map(|d| profile.join(d)).collect(),
             browser_profiles,
-            own_app: vec![local.join("LimpaWin"), roaming.join("LimpaWin")],
+            own_app: vec![
+                local.join("Purgo"),
+                roaming.join("Purgo"),
+                // Former name: kept protected until the data folders are migrated.
+                local.join("LimpaWin"),
+                roaming.join("LimpaWin"),
+            ],
             user_profile: profile,
         }
     }
 
     /// Rules for the current user, including redirected known folders (a Documents folder moved
-    /// to another drive is still protected) and the folder LimpaWin runs from.
+    /// to another drive is still protected) and the folder Purgo runs from.
     pub fn for_current_user() -> Option<Self> {
         let mut roots = Self::from_env(&EnvVars::from_process()?);
         roots.user_content.extend(known_folders());

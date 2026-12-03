@@ -5,11 +5,11 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use common::*;
-use limpawin_lib::cancel::CancelToken;
-use limpawin_lib::scanner::duplicates::{
+use purgo_lib::cancel::CancelToken;
+use purgo_lib::scanner::duplicates::{
     find_duplicates, hash_file, DuplicatesScan, MIN_BYTES, PARTIAL_BYTES,
 };
-use limpawin_lib::scanner::ScanError;
+use purgo_lib::scanner::ScanError;
 use tempfile::TempDir;
 
 const MB: usize = 1024 * 1024;
@@ -28,7 +28,7 @@ fn scan(roots: &[PathBuf]) -> DuplicatesScan {
     find_duplicates(roots, &CancelToken::new(), &|_| {}).unwrap()
 }
 
-fn names(group: &limpawin_lib::scanner::duplicates::DuplicateGroup) -> Vec<String> {
+fn names(group: &purgo_lib::scanner::duplicates::DuplicateGroup) -> Vec<String> {
     group
         .files
         .iter()

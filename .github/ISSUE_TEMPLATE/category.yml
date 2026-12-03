@@ -1,5 +1,5 @@
 name: New cleaning category
-description: Propose a cache or temporary folder that LimpaWin should clean
+description: Propose a cache or temporary folder that Purgo should clean
 labels: [category]
 body:
   - type: input

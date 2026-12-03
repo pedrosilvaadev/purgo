@@ -1,9 +1,9 @@
 mod common;
 
 use common::*;
-use limpawin_lib::cancel::CancelToken;
-use limpawin_lib::scanner::tree::{build_tree, TreeNode};
-use limpawin_lib::scanner::ScanError;
+use purgo_lib::cancel::CancelToken;
+use purgo_lib::scanner::tree::{build_tree, TreeNode};
+use purgo_lib::scanner::ScanError;
 use tempfile::TempDir;
 
 fn names(node: &TreeNode) -> Vec<Option<String>> {

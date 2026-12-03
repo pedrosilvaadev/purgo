@@ -1,6 +1,6 @@
 # Plano de desenvolvimento
 
-Documento de execução para um agente de IA (ou pessoa) construir o **LimpaWin**: um limpador de
+Documento de execução para um agente de IA (ou pessoa) construir o **Purgo**: um limpador de
 disco open-source para Windows, feito com Tauri 2 + React + TypeScript e backend em Rust. Leia o
 documento inteiro antes de começar. Execute as fases em ordem. Cada passo termina com um commit no
 padrão Conventional Commits indicado.
@@ -60,32 +60,32 @@ Sensor de Armazenamento) não enxergam a maior parte disso.
 
 ## 2. Stack e requisitos técnicos
 
-| Camada               | Escolha                                                                    | Observação                                         |
-| -------------------- | -------------------------------------------------------------------------- | -------------------------------------------------- |
-| Shell desktop        | Tauri 2.x                                                                  | WebView2, já presente no Windows 11                |
-| Frontend             | React 19 + TypeScript 5 (strict)                                           | Vite como bundler                                  |
-| Estilo               | Tailwind CSS 4                                                             | Tokens de cor em CSS vars, com tema claro e escuro |
-| Estado/dados         | Zustand (estado da UI) + TanStack Query (chamadas aos comandos Tauri)      |                                                    |
-| Listas grandes       | @tanstack/react-virtual                                                    | Obrigatório para listas com mais de 200 itens      |
-| Gráficos             | d3-hierarchy + d3-shape                                                    | Mapa do disco (sunburst)                           |
-| i18n                 | i18next + react-i18next                                                    | Idiomas pt-BR e en, seguindo o idioma do sistema   |
-| Backend              | Rust stable (edition 2021)                                                 |                                                    |
-| Varredura            | jwalk (paralela), rayon                                                    |                                                    |
-| Lixeira              | trash                                                                      |                                                    |
-| Processos            | sysinfo                                                                    |                                                    |
-| Hash (duplicados)    | blake3                                                                     |                                                    |
-| Registro/Windows API | windows (crate oficial), winreg                                            |                                                    |
-| Serialização         | serde, serde_json                                                          |                                                    |
-| Erros                | thiserror (lib), anyhow (bins)                                             |                                                    |
-| Logs                 | tracing + tracing-appender, log rotativo em `%LOCALAPPDATA%\LimpaWin\logs` |                                                    |
-| Testes Rust          | cargo test, tempfile, insta (snapshots)                                    |                                                    |
-| Testes frontend      | Vitest + Testing Library                                                   |                                                    |
-| Testes E2E           | WebdriverIO + tauri-driver                                                 | Fase 7                                             |
-| Gerenciador JS       | pnpm                                                                       |                                                    |
-| Lint/format          | ESLint (flat config) + Prettier; rustfmt + clippy                          |                                                    |
-| Commits              | commitlint (@commitlint/config-conventional) + lefthook                    | Hooks commit-msg e pre-commit                      |
-| Release              | release-please (GitHub Action)                                             | Versão e CHANGELOG a partir dos commits            |
-| Licença              | MIT                                                                        |                                                    |
+| Camada               | Escolha                                                                 | Observação                                         |
+| -------------------- | ----------------------------------------------------------------------- | -------------------------------------------------- |
+| Shell desktop        | Tauri 2.x                                                               | WebView2, já presente no Windows 11                |
+| Frontend             | React 19 + TypeScript 5 (strict)                                        | Vite como bundler                                  |
+| Estilo               | Tailwind CSS 4                                                          | Tokens de cor em CSS vars, com tema claro e escuro |
+| Estado/dados         | Zustand (estado da UI) + TanStack Query (chamadas aos comandos Tauri)   |                                                    |
+| Listas grandes       | @tanstack/react-virtual                                                 | Obrigatório para listas com mais de 200 itens      |
+| Gráficos             | d3-hierarchy + d3-shape                                                 | Mapa do disco (sunburst)                           |
+| i18n                 | i18next + react-i18next                                                 | Idiomas pt-BR e en, seguindo o idioma do sistema   |
+| Backend              | Rust stable (edition 2021)                                              |                                                    |
+| Varredura            | jwalk (paralela), rayon                                                 |                                                    |
+| Lixeira              | trash                                                                   |                                                    |
+| Processos            | sysinfo                                                                 |                                                    |
+| Hash (duplicados)    | blake3                                                                  |                                                    |
+| Registro/Windows API | windows (crate oficial), winreg                                         |                                                    |
+| Serialização         | serde, serde_json                                                       |                                                    |
+| Erros                | thiserror (lib), anyhow (bins)                                          |                                                    |
+| Logs                 | tracing + tracing-appender, log rotativo em `%LOCALAPPDATA%\Purgo\logs` |                                                    |
+| Testes Rust          | cargo test, tempfile, insta (snapshots)                                 |                                                    |
+| Testes frontend      | Vitest + Testing Library                                                |                                                    |
+| Testes E2E           | WebdriverIO + tauri-driver                                              | Fase 7                                             |
+| Gerenciador JS       | pnpm                                                                    |                                                    |
+| Lint/format          | ESLint (flat config) + Prettier; rustfmt + clippy                       |                                                    |
+| Commits              | commitlint (@commitlint/config-conventional) + lefthook                 | Hooks commit-msg e pre-commit                      |
+| Release              | release-please (GitHub Action)                                          | Versão e CHANGELOG a partir dos commits            |
+| Licença              | MIT                                                                     |                                                    |
 
 **Requisitos de ambiente:** Windows 10 22H2+ ou Windows 11, Node 22 LTS, pnpm 9+, Rust stable com
 toolchain `x86_64-pc-windows-msvc`, Visual Studio Build Tools (C++).
@@ -93,7 +93,7 @@ toolchain `x86_64-pc-windows-msvc`, Visual Studio Build Tools (C++).
 ## 3. Arquitetura
 
 ```
-limpawin/
+purgo/
 ├─ .github/
 │  ├─ workflows/ci.yml            # lint, typecheck, testes, build
 │  ├─ workflows/release.yml       # release-please + build e upload do instalador
@@ -144,7 +144,7 @@ limpawin/
    apagar de vez).
 6. A UI chama `invoke('execute_clean_plan', { planId })`. O Rust executa, emite `clean://progress`
    e devolve `CleanReport` (bytes liberados, falhas e motivos).
-7. `history.rs` grava o relatório em `%LOCALAPPDATA%\LimpaWin\history.jsonl`.
+7. `history.rs` grava o relatório em `%LOCALAPPDATA%\Purgo\history.jsonl`.
 
 O plano é gerado e validado no Rust, e a execução só aceita um `planId` gerado pelo próprio
 backend. A UI nunca manda caminhos soltos para apagar.
@@ -185,7 +185,7 @@ Regras de `authorize`:
    `Videos`, `Music`, `OneDrive*`, `.ssh`, `.gnupg`, `.aws`, `.azure`, `.kube`,
    `AppData\Roaming\Microsoft\Credentials`, `AppData\Local\Microsoft\Credentials`,
    `AppData\Roaming\Microsoft\Protect`, perfis de navegador exceto as subpastas de cache listadas
-   no catálogo, a pasta do próprio LimpaWin e qualquer pasta de outro usuário.
+   no catálogo, a pasta do próprio Purgo e qualquer pasta de outro usuário.
 6. Exceções: arquivos individuais escolhidos na tela Arquivos grandes e pastas chamadas exatamente
    `node_modules` (contexto `LargeFile` ou `NodeModules`). Mesmo nesses casos o destino padrão de
    arquivos grandes é a Lixeira.
@@ -542,7 +542,7 @@ sugerida.
 
 - Idioma, tema, tamanho mínimo de arquivo grande, dias para node_modules, pastas extras de
   duplicados, dry-run, log detalhado, checagem de atualização e "Restaurar padrões". Persistência
-  em `%APPDATA%\LimpaWin\settings.json`.
+  em `%APPDATA%\Purgo\settings.json`.
 - Commit: `feat(settings): add settings screen with persistence`
 
 **6.4 Atualização automática**
@@ -737,7 +737,7 @@ compartilhados, então rodar em paralelo daria conflito.
 - `DISM /Online /Cleanup-Image /StartComponentCleanup` como tarefa de manutenção.
 - Atualizações de apps via `winget upgrade`.
 - Versões para macOS e Linux.
-- Linha de comando (`limpawin scan --json`).
+- Linha de comando (`purgo scan --json`).
 
 ## Status
 

@@ -81,7 +81,7 @@ export const commands = {
 	/**  Whether the app already runs as administrator. */
 	isElevated: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("is_elevated", undefined, options),
 	/**
-	 *  Relaunches LimpaWin as administrator (UAC prompt) and closes this instance. Refused while a
+	 *  Relaunches Purgo as administrator (UAC prompt) and closes this instance. Refused while a
 	 *  cleanup runs. Declining the prompt returns `cancelled` and the app keeps running.
 	 */
 	relaunchAsAdmin: (options?: InvokeOptions) => __TAURI_INVOKE<null>("relaunch_as_admin", undefined, options),
@@ -592,7 +592,7 @@ export type Settings_Deserialize = {
 	verboseLog?: boolean,
 	/**  Look for a new version at startup (step 6.4). */
 	checkUpdates?: boolean,
-	/**  Background scan while LimpaWin runs in the tray. Off by default. */
+	/**  Background scan while Purgo runs in the tray. Off by default. */
 	scheduledScan?: ScanSchedule,
 	/**
 	 *  After a scheduled scan, clean the categories marked `autoSafe`. Off by default, and only
@@ -616,7 +616,7 @@ export type Settings_Serialize = {
 	verboseLog: boolean,
 	/**  Look for a new version at startup (step 6.4). */
 	checkUpdates: boolean,
-	/**  Background scan while LimpaWin runs in the tray. Off by default. */
+	/**  Background scan while Purgo runs in the tray. Off by default. */
 	scheduledScan: ScanSchedule,
 	/**
 	 *  After a scheduled scan, clean the categories marked `autoSafe`. Off by default, and only

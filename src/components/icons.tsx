@@ -1,6 +1,6 @@
 import type { SVGProps } from "react";
 
-/** Small stroke icons drawn for LimpaWin. Decorative unless a `title` is given by the caller. */
+/** Small stroke icons drawn for Purgo. Decorative unless a `title` is given by the caller. */
 type IconProps = SVGProps<SVGSVGElement> & { size?: number };
 
 function Icon({ size = 18, children, ...rest }: IconProps) {

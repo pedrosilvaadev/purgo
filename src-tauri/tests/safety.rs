@@ -7,9 +7,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use common::{make_junction, try_make_dir_symlink, write_file};
-use limpawin_lib::categories::expand::EnvVars;
-use limpawin_lib::categories::{Catalog, CleanMode};
-use limpawin_lib::safety::{delete_permanently, Authorizer, DeleteContext, Denied, SafetyRoots};
+use purgo_lib::categories::expand::EnvVars;
+use purgo_lib::categories::{Catalog, CleanMode};
+use purgo_lib::safety::{delete_permanently, Authorizer, DeleteContext, Denied, SafetyRoots};
 use tempfile::TempDir;
 
 struct Fixture {
@@ -37,7 +37,10 @@ impl Fixture {
             r"AppData\Local\Temp\old.tmp",
             r"AppData\Local\Temp\node_modules2\x.js",
             r"AppData\Local\npm-cache\_cacache\index-v5\aa",
-            r"AppData\Local\LimpaWin\settings.json",
+            r"AppData\Local\Purgo\settings.json",
+            r"AppData\Local\LimpaWin\history.jsonl",
+            r"AppData\Roaming\LimpaWin\settings.json",
+            r"AppData\Roaming\Purgo\settings.json",
             r"AppData\Local\Google\Chrome\User Data\Default\Cache\data_0",
             r"AppData\Local\Google\Chrome\User Data\Default\Cookies",
             r"AppData\Local\Microsoft\Windows\Explorer\thumbcache_256.db",
@@ -353,11 +356,28 @@ fn denies_windows_credentials_and_protect() {
 }
 
 #[test]
+fn denies_the_former_own_app_folders_too() {
+    let f = Fixture::new();
+    for rel in [
+        r"AppData\Local\LimpaWin\history.jsonl",
+        r"AppData\Roaming\LimpaWin\settings.json",
+        r"AppData\Roaming\Purgo\settings.json",
+    ] {
+        assert_eq!(
+            f.check(&f.profile(rel), DeleteContext::LargeFile)
+                .unwrap_err(),
+            Denied::OwnAppFolder,
+            "{rel}"
+        );
+    }
+}
+
+#[test]
 fn denies_own_app_folder() {
     let f = Fixture::new();
     assert_eq!(
         f.check(
-            &f.profile(r"AppData\Local\LimpaWin\settings.json"),
+            &f.profile(r"AppData\Local\Purgo\settings.json"),
             DeleteContext::LargeFile
         )
         .unwrap_err(),

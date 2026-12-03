@@ -1,4 +1,4 @@
-# Contributing to LimpaWin
+# Contributing to Purgo
 
 Thanks for helping! This guide covers the development setup, the commit convention and how to
 add a new cleaning category.
