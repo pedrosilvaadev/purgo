@@ -214,6 +214,9 @@
     "catalogErrors_other": "{{count}} catalog categories are invalid and were left out."
   },
   "list": {
+    "sortBy": "Sort by {{column}}",
+    "sortedAsc": "{{column}}, sorted ascending",
+    "sortedDesc": "{{column}}, sorted descending",
     "selectAll": "Select all",
     "name": "Name",
     "size": "Size",

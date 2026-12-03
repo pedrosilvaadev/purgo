@@ -97,6 +97,7 @@ function Results() {
       bytes: file.bytes,
       detail:
         file.accessedMs === null ? t("largeFiles.unknown") : formatDate(file.accessedMs, locale),
+      sortValue: file.accessedMs ?? 0,
       checked: selected.has(file.path),
       onOpen: () => {
         void revealItemInDir(file.path);

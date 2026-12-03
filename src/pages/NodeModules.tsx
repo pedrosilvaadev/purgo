@@ -67,6 +67,7 @@ function Results() {
     bytes: folder.bytes,
     detail:
       folder.lastUsedMs === null ? t("largeFiles.unknown") : formatDate(folder.lastUsedMs, locale),
+    sortValue: folder.lastUsedMs ?? 0,
     checked: selected.has(folder.path),
     onOpen: () => {
       void revealItemInDir(folder.path);

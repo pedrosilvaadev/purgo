@@ -1,5 +1,5 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useRef, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocale } from "../i18n";
 import { cx } from "../lib/cx";
@@ -15,6 +15,8 @@ export interface ListItem {
   bytes: number;
   /** Value of the optional extra column (see `detailLabel`). */
   detail?: ReactNode;
+  /** Numeric value behind `detail` (e.g. a timestamp); enables sorting by that column. */
+  sortValue?: number | undefined;
   checked: boolean;
   disabled?: boolean;
   /** Warning icons (admin rights, app running...). */
@@ -33,15 +35,85 @@ export interface ItemListProps {
 
 const ROW_HEIGHT = 60;
 
+type SortKey = "name" | "size" | "detail";
+type SortDir = "asc" | "desc";
+
+const DEFAULT_DIR: Record<SortKey, SortDir> = { name: "asc", size: "desc", detail: "desc" };
+
+function sortItems(
+  items: readonly ListItem[],
+  key: SortKey,
+  dir: SortDir,
+  locale: string,
+): ListItem[] {
+  const byName = (a: ListItem, b: ListItem) =>
+    a.name.localeCompare(b.name, locale, { sensitivity: "base", numeric: true });
+  const sign = dir === "asc" ? 1 : -1;
+  const value = (i: ListItem) => (key === "size" ? i.bytes : (i.sortValue ?? 0));
+  return [...items].sort((a, b) => {
+    if (key === "name") return sign * byName(a, b) || a.id.localeCompare(b.id);
+    return sign * (value(a) - value(b)) || byName(a, b) || a.id.localeCompare(b.id);
+  });
+}
+
+interface SortHeaderProps {
+  column: SortKey;
+  label: string;
+  sort: { key: SortKey; dir: SortDir };
+  onSort: (key: SortKey) => void;
+  className?: string;
+}
+
+function SortHeader({ column, label, sort, onSort, className }: SortHeaderProps) {
+  const { t } = useTranslation();
+  const active = sort.key === column;
+  const ariaLabel = !active
+    ? t("list.sortBy", { column: label })
+    : t(sort.dir === "asc" ? "list.sortedAsc" : "list.sortedDesc", { column: label });
+  return (
+    <div className={className}>
+      <button
+        type="button"
+        aria-label={ariaLabel}
+        className={cx(
+          "inline-flex items-center gap-1 rounded-control hover:text-text",
+          active && "text-text",
+        )}
+        onClick={() => {
+          onSort(column);
+        }}
+      >
+        {label}
+        <span aria-hidden className="w-3 text-[11px]">
+          {active ? (sort.dir === "asc" ? "▲" : "▼") : ""}
+        </span>
+      </button>
+    </div>
+  );
+}
+
 /**
- * Checkable list of items sorted by size, largest first. Virtualized: only the rows in view
- * are in the DOM, so lists with thousands of items stay fast (PLAN.md section 2).
+ * Checkable list of items, sorted by size (largest first) until the user picks another column
+ * in the header. Virtualized: only the rows in view are in the DOM, so lists with thousands of
+ * items stay fast (PLAN.md section 2).
  */
 export function ItemList({ items, label, detailLabel, onToggle }: ItemListProps) {
   const { t } = useTranslation();
   const locale = useLocale();
   const scrollRef = useRef<HTMLDivElement>(null);
-  const sorted = [...items].sort((a, b) => b.bytes - a.bytes);
+  const [sort, setSort] = useState<{ key: SortKey; dir: SortDir }>({ key: "size", dir: "desc" });
+  const detailSortable = items.every((i) => i.sortValue !== undefined);
+  const sorted = useMemo(
+    () => sortItems(items, sort.key, sort.dir, locale),
+    [items, sort.key, sort.dir, locale],
+  );
+  const onSort = (key: SortKey) => {
+    setSort((cur) =>
+      cur.key === key
+        ? { key, dir: cur.dir === "asc" ? "desc" : "asc" }
+        : { key, dir: DEFAULT_DIR[key] },
+    );
+  };
   const selectable = sorted.filter((i) => !i.disabled);
   const checkedCount = selectable.filter((i) => i.checked).length;
 
@@ -70,9 +142,32 @@ export function ItemList({ items, label, detailLabel, onToggle }: ItemListProps)
           }}
           aria-label={t("list.selectAll")}
         />
-        <span className="flex-1">{t("list.name")}</span>
-        {detailLabel !== undefined && <span className="w-32">{detailLabel}</span>}
-        <span className="w-24 text-right">{t("list.size")}</span>
+        <SortHeader
+          column="name"
+          label={t("list.name")}
+          sort={sort}
+          onSort={onSort}
+          className="flex-1"
+        />
+        {detailLabel !== undefined &&
+          (detailSortable ? (
+            <SortHeader
+              column="detail"
+              label={detailLabel}
+              sort={sort}
+              onSort={onSort}
+              className="w-32"
+            />
+          ) : (
+            <span className="w-32">{detailLabel}</span>
+          ))}
+        <SortHeader
+          column="size"
+          label={t("list.size")}
+          sort={sort}
+          onSort={onSort}
+          className="flex w-24 justify-end"
+        />
         <span className="w-8" />
       </div>
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto">

@@ -214,6 +214,9 @@
     "catalogErrors_other": "{{count}} categorias do catálogo são inválidas e ficaram de fora."
   },
   "list": {
+    "sortBy": "Ordenar por {{column}}",
+    "sortedAsc": "{{column}}, ordem crescente",
+    "sortedDesc": "{{column}}, ordem decrescente",
     "selectAll": "Selecionar todas",
     "name": "Nome",
     "size": "Tamanho",
