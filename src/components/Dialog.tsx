@@ -64,7 +64,7 @@ export function Dialog({ title, children, footer, onDismiss }: DialogProps) {
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="flex max-h-full w-full max-w-xl flex-col rounded-card border border-line bg-surface shadow-card"
+        className="flex max-h-[calc(100dvh-3rem)] w-full max-w-xl flex-col rounded-card border border-line bg-surface shadow-card"
       >
         <h2 id={titleId} className="border-b border-line px-5 py-4 text-[17px] font-semibold">
           {title}
