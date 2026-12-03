@@ -54,6 +54,7 @@ pub async fn build_clean_plan(
 pub(crate) fn plan_error(err: PlanError) -> CommandError {
     match err {
         PlanError::Cancelled => CommandError::Cancelled,
+        PlanError::ExclusionMismatch => CommandError::ExclusionMismatch,
         other => CommandError::Plan(other.to_string()),
     }
 }

@@ -13,6 +13,7 @@ use crate::processes::ProcessSnapshot;
 use crate::recycle_bin::SystemRecycleBin;
 use crate::safety::{known_folder_path, KnownFolder};
 use crate::scanner::categories::{self, CategoryResult, ScanProgress};
+use crate::scanner::children::{self, CategoryChildren, ChildrenError};
 use crate::scanner::duplicates::{self, DuplicatesProgress, DuplicatesScan};
 use crate::scanner::large_files::{self, LargeFilesProgress, LargeFilesScan};
 use crate::scanner::node_modules::{self, NodeModulesProgress, NodeModulesScan};
@@ -45,6 +46,8 @@ pub async fn scan_categories(
     level: ScanLevel,
 ) -> Result<Vec<CategoryResult>, CommandError> {
     let cancel = claim_scan_slot(&state)?;
+    // A new category scan replaces the results, so listings of the old ones are stale.
+    cancel_children(&state);
 
     let catalog = state.catalog.clone();
     let emitter = app.clone();
@@ -269,6 +272,52 @@ pub fn is_local_disk_path(path: &std::path::Path) -> bool {
         )
 }
 
+/// Lists what a Contents-mode category would clean, one entry per direct child of its folders.
+/// Read-only. Entries the safety rules would refuse are left out, and sizes follow the
+/// category's own age and exclusion rules. Cancelled together with the scan.
+#[tauri::command]
+#[specta::specta]
+pub async fn list_category_children(
+    state: State<'_, AppState>,
+    category_id: String,
+) -> Result<CategoryChildren, CommandError> {
+    let env = state
+        .env
+        .clone()
+        .ok_or_else(|| CommandError::Environment("missing profile variables".into()))?;
+    let authorizer = state
+        .authorizer
+        .clone()
+        .ok_or_else(|| CommandError::Environment("cannot build safety rules".into()))?;
+    let catalog = state.catalog.clone();
+    let cancel = state
+        .children_cancel
+        .lock()
+        .map_err(|e| CommandError::Internal(e.to_string()))?
+        .clone();
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let category = catalog
+            .get(&category_id)
+            .ok_or(ChildrenError::UnknownCategory(category_id))?;
+        children::list_category_children(category, &env, &authorizer, &cancel)
+    })
+    .await
+    .map_err(|e| CommandError::Internal(e.to_string()))?
+    .map_err(|err| match err {
+        ChildrenError::Cancelled => CommandError::Cancelled,
+        other => CommandError::Plan(other.to_string()),
+    })
+}
+
+/// Stops the category listings in flight; later ones start with a fresh token.
+fn cancel_children(state: &AppState) {
+    if let Ok(mut token) = state.children_cancel.lock() {
+        token.cancel();
+        *token = CancelToken::new();
+    }
+}
+
 fn claim_scan_slot(state: &AppState) -> Result<CancelToken, CommandError> {
     let cancel = CancelToken::new();
     let mut slot = state
@@ -296,7 +345,13 @@ pub fn cancel_scan(state: State<'_, AppState>) -> Result<bool, CommandError> {
         .scan_cancel
         .lock()
         .map_err(|e| CommandError::Internal(e.to_string()))?;
-    Ok(slot.as_ref().map(CancelToken::cancel).is_some())
+    let running = slot.as_ref().map(CancelToken::cancel).is_some();
+    drop(slot);
+    // Listings belong to the category scan results: they stop with a running scan only.
+    if running {
+        cancel_children(&state);
+    }
+    Ok(running)
 }
 
 fn report_emit_error(err: &tauri::Error) {

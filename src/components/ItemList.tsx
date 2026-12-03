@@ -1,10 +1,10 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocale } from "../i18n";
 import { cx } from "../lib/cx";
 import { Checkbox } from "./Checkbox";
-import { FolderIcon } from "./icons";
+import { ChevronRightIcon, FolderIcon } from "./icons";
 import { SizeBadge } from "./SizeBadge";
 import { Tooltip } from "./Tooltip";
 
@@ -18,7 +18,16 @@ export interface ListItem {
   /** Numeric value behind `detail` (e.g. a timestamp); enables sorting by that column. */
   sortValue?: number | undefined;
   checked: boolean;
+  /** Mixed state: checked, but some of the inside items are left out. */
+  indeterminate?: boolean;
   disabled?: boolean;
+  /** Makes the row expandable. The button gets `aria-expanded`. */
+  expand?: { expanded: boolean; label: string; onToggle: () => void } | undefined;
+  /**
+   * Content shown under the row while expanded, in a box of exactly `height` pixels (it scrolls
+   * inside). A known height keeps the virtual list free of per-row measuring.
+   */
+  panel?: { node: ReactNode; height: number } | undefined;
   /** Warning icons (admin rights, app running...). */
   badges?: ReactNode;
   /** Opens the item in Explorer (double click or the folder button). */
@@ -114,6 +123,9 @@ export function ItemList({ items, label, detailLabel, onToggle }: ItemListProps)
         : { key, dir: DEFAULT_DIR[key] },
     );
   };
+  const listId = useId();
+  const panelId = (itemId: string) => `${listId}-panel-${itemId}`;
+  const hasExpand = items.some((i) => i.expand !== undefined);
   const selectable = sorted.filter((i) => !i.disabled);
   const checkedCount = selectable.filter((i) => i.checked).length;
 
@@ -121,15 +133,23 @@ export function ItemList({ items, label, detailLabel, onToggle }: ItemListProps)
   const virtualizer = useVirtualizer({
     count: sorted.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: () => ROW_HEIGHT,
+    estimateSize: (index) => ROW_HEIGHT + (sorted[index]?.panel?.height ?? 0),
+    getItemKey: (index) => sorted[index]?.id ?? index,
     overscan: 8,
     // Lets the first rows render before layout is measured (and in tests).
     initialRect: { width: 800, height: 600 },
   });
 
+  // Rows grow when a panel opens or changes height: forget the cached sizes.
+  const layoutKey = sorted.map((i) => `${i.id}:${i.panel?.height ?? 0}`).join("|");
+  useEffect(() => {
+    virtualizer.measure();
+  }, [virtualizer, layoutKey]);
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex h-10 shrink-0 items-center gap-3 border-b border-line px-6 text-[13px] text-muted">
+        {hasExpand && <span aria-hidden className="size-7 shrink-0" />}
         <Checkbox
           checked={selectable.length > 0 && checkedCount === selectable.length}
           indeterminate={checkedCount > 0 && checkedCount < selectable.length}
@@ -185,50 +205,84 @@ export function ItemList({ items, label, detailLabel, onToggle }: ItemListProps)
                 key={item.id}
                 role="listitem"
                 className={cx(
-                  "absolute inset-x-0 flex items-center gap-3 border-b border-line px-6",
-                  "hover:bg-surface-2",
+                  "absolute inset-x-0 border-b border-line",
                   item.disabled && "opacity-60",
                 )}
                 style={{ height: row.size, transform: `translateY(${row.start}px)` }}
-                onDoubleClick={item.onOpen}
               >
-                <Checkbox
-                  checked={item.checked}
-                  disabled={item.disabled}
-                  onCheckedChange={(checked) => {
-                    onToggle([item.id], checked);
-                  }}
-                  aria-label={item.name}
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium" title={item.name}>
-                    {item.name}
-                  </p>
-                  {item.note !== undefined && (
-                    <p className="truncate text-[13px] text-muted" title={item.note}>
-                      {item.note}
+                <div
+                  className="flex items-center gap-3 px-6 hover:bg-surface-2"
+                  style={{ height: ROW_HEIGHT }}
+                  onDoubleClick={item.onOpen}
+                >
+                  {item.expand === undefined ? (
+                    hasExpand && <span aria-hidden className="size-7 shrink-0" />
+                  ) : (
+                    <button
+                      type="button"
+                      aria-expanded={item.expand.expanded}
+                      aria-label={item.expand.label}
+                      aria-controls={item.panel === undefined ? undefined : panelId(item.id)}
+                      className="grid size-7 shrink-0 place-items-center rounded-control text-muted hover:bg-surface hover:text-text"
+                      onClick={item.expand.onToggle}
+                    >
+                      <ChevronRightIcon
+                        size={16}
+                        className={cx(
+                          "transition-transform motion-reduce:transition-none",
+                          item.expand.expanded && "rotate-90",
+                        )}
+                      />
+                    </button>
+                  )}
+                  <Checkbox
+                    checked={item.checked}
+                    indeterminate={item.indeterminate ?? false}
+                    disabled={item.disabled}
+                    onCheckedChange={(checked) => {
+                      onToggle([item.id], checked);
+                    }}
+                    aria-label={item.name}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium" title={item.name}>
+                      {item.name}
                     </p>
+                    {item.note !== undefined && (
+                      <p className="truncate text-[13px] text-muted" title={item.note}>
+                        {item.note}
+                      </p>
+                    )}
+                  </div>
+                  {item.badges}
+                  {detailLabel !== undefined && (
+                    <span className="w-32 text-[13px] text-muted tabular-nums">{item.detail}</span>
                   )}
+                  <SizeBadge bytes={item.bytes} locale={locale} className="w-24" />
+                  <span className="w-8">
+                    {item.onOpen !== undefined && (
+                      <Tooltip label={t("list.showInExplorer")}>
+                        <button
+                          type="button"
+                          aria-label={t("list.showInExplorerFor", { name: item.name })}
+                          className="grid size-8 place-items-center rounded-control text-muted hover:bg-surface hover:text-text"
+                          onClick={item.onOpen}
+                        >
+                          <FolderIcon size={16} />
+                        </button>
+                      </Tooltip>
+                    )}
+                  </span>
                 </div>
-                {item.badges}
-                {detailLabel !== undefined && (
-                  <span className="w-32 text-[13px] text-muted tabular-nums">{item.detail}</span>
+                {item.panel !== undefined && (
+                  <div
+                    id={panelId(item.id)}
+                    className="overflow-auto px-6 pb-2"
+                    style={{ height: item.panel.height }}
+                  >
+                    {item.panel.node}
+                  </div>
                 )}
-                <SizeBadge bytes={item.bytes} locale={locale} className="w-24" />
-                <span className="w-8">
-                  {item.onOpen !== undefined && (
-                    <Tooltip label={t("list.showInExplorer")}>
-                      <button
-                        type="button"
-                        aria-label={t("list.showInExplorerFor", { name: item.name })}
-                        className="grid size-8 place-items-center rounded-control text-muted hover:bg-surface hover:text-text"
-                        onClick={item.onOpen}
-                      >
-                        <FolderIcon size={16} />
-                      </button>
-                    </Tooltip>
-                  )}
-                </span>
               </div>
             );
           })}

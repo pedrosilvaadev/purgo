@@ -2,11 +2,12 @@ import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { useTranslation } from "react-i18next";
 import { Button, EmptyState, RiskBadge, Skeleton, Tooltip } from "../components";
 import { AdminBanner } from "../components/AdminBanner";
+import { CategoryChildrenPanel, childrenPanelHeight } from "../components/CategoryChildrenPanel";
 import { ItemList, type ListItem } from "../components/ItemList";
 import { CheckIcon, LockIcon, SparkleIcon, WarningIcon } from "../components/icons";
 import { SelectionFooter } from "../components/SelectionFooter";
 import { useCleanStore } from "../features/clean/store";
-import { useScanStore, type CategoryResult } from "../features/scan/store";
+import { plannedBytes, useScanStore, type CategoryResult } from "../features/scan/store";
 import { dataKey } from "../i18n";
 import type { Group } from "../lib/bindings";
 
@@ -80,7 +81,21 @@ function Loading() {
 /** Channels 1 to 4: the categories of one group with the cleanup flow. */
 export function CategoryList({ group }: { group: Group }) {
   const { t } = useTranslation();
-  const { status, results, selected, setChecked, error, startScan } = useScanStore();
+  const {
+    status,
+    results,
+    selected,
+    setChecked,
+    error,
+    startScan,
+    expanded,
+    children,
+    excluded,
+    toggleExpanded,
+    loadChildren,
+    setChildChecked,
+    selectionFor,
+  } = useScanStore();
   const prepare = useCleanStore((s) => s.prepare);
   const cleaning = useCleanStore((s) => s.phase !== "idle");
 
@@ -109,12 +124,44 @@ export function CategoryList({ group }: { group: Group }) {
 
   const items: ListItem[] = categories.map((c) => {
     const path = c.paths[0];
+    const name = t(dataKey(c.nameKey));
+    // Only folders whose contents are listed child by child can be expanded.
+    const expandable = c.mode === "contents" && c.bytes > 0;
+    const isExpanded = expandable && expanded.has(c.id);
+    const checked = selected.has(c.id);
     return {
       id: c.id,
-      name: t(dataKey(c.nameKey)),
+      name,
+      indeterminate: checked && (excluded[c.id]?.size ?? 0) > 0,
+      expand: expandable
+        ? {
+            expanded: isExpanded,
+            label: t(isExpanded ? "children.collapse" : "children.expand", { name }),
+            onToggle: () => {
+              toggleExpanded(c.id);
+            },
+          }
+        : undefined,
+      panel: isExpanded
+        ? {
+            height: childrenPanelHeight(children[c.id]),
+            node: (
+              <CategoryChildrenPanel
+                name={name}
+                state={children[c.id]}
+                categoryChecked={checked}
+                excluded={excluded[c.id]}
+                onToggle={(childPath, on) => {
+                  setChildChecked(c.id, childPath, on);
+                }}
+                onRetry={() => void loadChildren(c.id)}
+              />
+            ),
+          }
+        : undefined,
       note: c.noteKey === null ? undefined : t(dataKey(c.noteKey)),
       bytes: c.bytes,
-      checked: selected.has(c.id),
+      checked,
       disabled: !isCleanable(c),
       badges: <Badges category={c} />,
       onOpen:
@@ -126,7 +173,7 @@ export function CategoryList({ group }: { group: Group }) {
     };
   });
   const chosen = categories.filter((c) => selected.has(c.id) && isCleanable(c));
-  const bytes = chosen.reduce((sum, c) => sum + c.bytes, 0);
+  const bytes = chosen.reduce((sum, c) => sum + plannedBytes(c, children[c.id], excluded[c.id]), 0);
 
   return (
     <div className="flex h-full flex-col">
@@ -139,7 +186,7 @@ export function CategoryList({ group }: { group: Group }) {
         destination="permanent"
         busy={cleaning}
         onClean={() => {
-          void prepare({ categories: chosen.map((c) => c.id) }, () => void startScan());
+          void prepare(selectionFor(chosen.map((c) => c.id)), () => void startScan());
         }}
       />
     </div>

@@ -132,6 +132,7 @@
     "cancelled": "A operação foi cancelada.",
     "busy": "Já existe uma operação em andamento. Aguarde ela terminar.",
     "environment": "Não foi possível ler as pastas do seu perfil do Windows.",
+    "exclusionMismatch": "O conteúdo da pasta mudou desde a última análise. Analise de novo e revise sua seleção.",
     "plan": "O plano de limpeza expirou ou já foi usado. Gere um novo.",
     "internal": "Algo deu errado. Tente de novo.",
     "retry": "Tentar de novo"
@@ -243,6 +244,17 @@
     "emptyTitle": "Nada para limpar aqui",
     "emptyDescription": "Nenhuma categoria deste grupo tem arquivos para remover agora."
   },
+  "children": {
+    "expand": "Mostrar o conteúdo de {{name}}",
+    "collapse": "Ocultar o conteúdo de {{name}}",
+    "listLabel": "Conteúdo de {{name}}",
+    "loading": "Carregando o conteúdo…",
+    "error": "Não foi possível listar o conteúdo.",
+    "empty": "Nada para listar aqui.",
+    "others_one": "Outros ({{count}} item)",
+    "others_other": "Outros ({{count}} itens)",
+    "othersHint": "Sempre incluídos na limpeza"
+  },
   "footer": {
     "selected": "Selecionado:",
     "items_one": "{{count}} item",
@@ -255,6 +267,7 @@
     "leadPermanent": "{{size}} serão apagados de vez. Não dá para recuperar pela Lixeira.",
     "leadRecycle": "{{size}} serão enviados para a Lixeira. Você pode restaurar por lá.",
     "advancedWarning": "A seleção inclui itens avançados (pastas do sistema ou comandos). Revise com atenção antes de confirmar.",
+    "partial": "{{included}} de {{total}} itens",
     "total": "Total",
     "holdHint": "Segure o botão por 1,5 s (ou Espaço/Enter). Esc cancela.",
     "holdDelete": "Segure para apagar de vez",

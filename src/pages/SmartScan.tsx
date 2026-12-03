@@ -15,7 +15,7 @@ import { CATALOG, GROUPS, levelIncludes } from "../features/scan/catalog";
 import { ScanLevelPicker } from "../components/ScanLevelPicker";
 import { SelectionFooter } from "../components/SelectionFooter";
 import { useCleanStore } from "../features/clean/store";
-import { useScanStore, type CategoryResult } from "../features/scan/store";
+import { plannedBytes, useScanStore, type CategoryResult } from "../features/scan/store";
 import { dataKey, useLocale } from "../i18n";
 import type { Group } from "../lib/bindings";
 import { formatSize, ratio } from "../lib/format";
@@ -144,12 +144,16 @@ function GroupCard({ group, results }: { group: Group; results: CategoryResult[]
 function Results() {
   const { t } = useTranslation();
   const locale = useLocale();
-  const { results, catalogErrors, startScan, selected } = useScanStore();
+  const { results, catalogErrors, startScan, selected, children, excluded } = useScanStore();
   const prepare = useCleanStore((s) => s.prepare);
+  const selectionFor = useScanStore((s) => s.selectionFor);
   const cleaning = useCleanStore((s) => s.phase !== "idle");
   const total = results.reduce((sum, r) => sum + r.bytes, 0);
   const chosen = results.filter((r) => selected.has(r.id));
-  const chosenBytes = chosen.reduce((sum, r) => sum + r.bytes, 0);
+  const chosenBytes = chosen.reduce(
+    (sum, r) => sum + plannedBytes(r, children[r.id], excluded[r.id]),
+    0,
+  );
 
   return (
     <div className="flex min-h-full flex-col">
@@ -184,7 +188,7 @@ function Results() {
         destination="permanent"
         busy={cleaning}
         onClean={() => {
-          void prepare({ categories: chosen.map((r) => r.id) }, () => void startScan());
+          void prepare(selectionFor(chosen.map((r) => r.id)), () => void startScan());
         }}
       />
     </div>

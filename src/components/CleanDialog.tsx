@@ -75,7 +75,18 @@ function Confirm({ plan }: { plan: CleanPlan }) {
             key={item.categoryId ?? item.path ?? index}
             className="flex items-center gap-3 px-3 py-2"
           >
-            <span className="min-w-0 flex-1 truncate">{itemName(t, item)}</span>
+            <span className="min-w-0 flex-1 truncate">
+              {itemName(t, item)}
+              {item.excludedCount > 0 && (
+                <span className="text-muted">
+                  {" — "}
+                  {t("confirm.partial", {
+                    included: item.itemCount - item.excludedCount,
+                    total: item.itemCount,
+                  })}
+                </span>
+              )}
+            </span>
             {item.risk !== null && <RiskBadge risk={item.risk} />}
             <span className="text-[13px] text-muted">{t(`destination.${item.destination}`)}</span>
             <SizeBadge bytes={item.bytes} locale={locale} className="w-20" />

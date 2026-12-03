@@ -106,6 +106,40 @@ describe("Smart Scan", () => {
   });
 });
 
+describe("exclusions made in a category list", () => {
+  it("are subtracted from the footer total, never below zero", () => {
+    const results = sampleResults();
+    const entry = (path: string, bytes: number) => ({
+      path,
+      name: path,
+      isDir: true,
+      bytes,
+      files: 1,
+      modifiedMs: null,
+    });
+    const ready = (bytes: number) => ({
+      status: "ready" as const,
+      data: { entries: [entry("a", bytes)], othersCount: 0, othersBytes: 0 },
+    });
+    useScanStore.setState({
+      status: "done",
+      results,
+      selected: new Set(["npm"]),
+      children: { npm: ready(GB) },
+      excluded: { npm: new Set(["a"]) },
+    });
+    renderWithProviders(<SmartScan />);
+    // npm is 3 GB: 1 GB is left out.
+    expect(screen.getByText(/Selected:/).closest("p")).toHaveTextContent("Selected: 2 GB (1 item)");
+
+    act(() => {
+      useScanStore.setState({ children: { npm: ready(5 * GB) } });
+    });
+    expect(screen.getByText(/Selected:/).closest("p")).toHaveTextContent("Selected: 0 B (1 item)");
+    useScanStore.setState({ children: {}, excluded: {} });
+  });
+});
+
 describe("default selection", () => {
   it("checks recommended categories with data and never an advanced one", () => {
     const results = sampleResults();

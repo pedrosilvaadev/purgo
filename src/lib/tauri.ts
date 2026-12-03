@@ -19,7 +19,14 @@ import {
 export { commands };
 export type ErrorKind = CommandError["kind"];
 
-const ERROR_KINDS: readonly string[] = ["cancelled", "busy", "environment", "plan", "internal"];
+const ERROR_KINDS: readonly string[] = [
+  "cancelled",
+  "busy",
+  "environment",
+  "exclusionMismatch",
+  "plan",
+  "internal",
+];
 
 /** Commands reject with a `CommandError`; anything else counts as internal. */
 export function errorKind(error: unknown): ErrorKind {

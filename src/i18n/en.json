@@ -132,6 +132,7 @@
     "cancelled": "The operation was cancelled.",
     "busy": "Another operation is running. Wait for it to finish.",
     "environment": "Could not read the folders of your Windows profile.",
+    "exclusionMismatch": "The folder contents changed since the last analysis. Analyze again and review your selection.",
     "plan": "The cleanup plan expired or was already used. Build a new one.",
     "internal": "Something went wrong. Try again.",
     "retry": "Try again"
@@ -243,6 +244,17 @@
     "emptyTitle": "Nothing to clean here",
     "emptyDescription": "No category in this group has files to remove right now."
   },
+  "children": {
+    "expand": "Show contents of {{name}}",
+    "collapse": "Hide contents of {{name}}",
+    "listLabel": "Contents of {{name}}",
+    "loading": "Loading contents…",
+    "error": "Could not list the contents.",
+    "empty": "Nothing to list here.",
+    "others_one": "Others ({{count}} item)",
+    "others_other": "Others ({{count}} items)",
+    "othersHint": "Always included in the cleanup"
+  },
   "footer": {
     "selected": "Selected:",
     "items_one": "{{count}} item",
@@ -255,6 +267,7 @@
     "leadPermanent": "{{size}} will be deleted permanently. It cannot be restored from the Recycle Bin.",
     "leadRecycle": "{{size}} will be moved to the Recycle Bin. You can restore it from there.",
     "advancedWarning": "The selection includes advanced items (system folders or commands). Review them carefully before confirming.",
+    "partial": "{{included}} of {{total}} items",
     "total": "Total",
     "holdHint": "Hold the button for 1.5 s (or Space/Enter). Esc cancels.",
     "holdDelete": "Hold to delete permanently",

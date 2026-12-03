@@ -25,6 +25,8 @@ pub struct AppState {
     pub catalog: Arc<Catalog>,
     pub scan_cancel: Mutex<Option<CancelToken>>,
     pub clean_cancel: Mutex<Option<CancelToken>>,
+    /// Token shared by the category listings in flight. Replaced when cancelled.
+    pub children_cancel: Mutex<CancelToken>,
     /// `None` when the profile variables are missing: cleaning is then unavailable.
     pub env: Option<EnvVars>,
     pub authorizer: Option<Arc<Authorizer>>,
@@ -60,6 +62,7 @@ impl AppState {
             catalog: Arc::new(catalog),
             scan_cancel: Mutex::new(None),
             clean_cancel: Mutex::new(None),
+            children_cancel: Mutex::new(CancelToken::new()),
             env,
             authorizer: SafetyRoots::for_current_user().map(|r| Arc::new(Authorizer::new(r))),
             plans: PlanStore::default(),
@@ -111,6 +114,8 @@ pub enum CommandError {
     Busy(String),
     #[error("environment: {0}")]
     Environment(String),
+    #[error("exclusion mismatch")]
+    ExclusionMismatch,
     #[error("plan: {0}")]
     Plan(String),
     #[error("internal: {0}")]

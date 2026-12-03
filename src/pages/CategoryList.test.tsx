@@ -23,6 +23,8 @@ const plan = {
       files: 10,
       destination: "permanent",
       denied: 0,
+      excludedCount: 0,
+      itemCount: 2,
     },
   ],
   totalBytes: 3 * GB,
@@ -68,6 +70,7 @@ beforeEach(() => {
     catalogErrors: [],
   });
   useCleanStore.getState().close();
+  useScanStore.setState({ expanded: new Set(), children: {}, excluded: {} });
   useNavigation.setState({ channel: "dev" });
   const record =
     (cmd: string, result: unknown) =>
@@ -85,6 +88,7 @@ beforeEach(() => {
     build_clean_plan: record("build_clean_plan", plan),
     execute_clean_plan: record("execute_clean_plan", report),
     scan_categories: record("scan_categories", sampleResults()),
+    list_category_children: record("list_category_children", childrenOf()),
   });
 });
 
@@ -145,6 +149,169 @@ describe("category list", () => {
     renderWithProviders(<Shell />);
     expect(screen.getByText("Not analyzed yet")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Analyze" })).toBeInTheDocument();
+  });
+});
+
+const INDEX_PATH = "C:\\cache\\index";
+
+function childrenOf(count = 2) {
+  return {
+    entries: [
+      {
+        path: INDEX_PATH,
+        name: "index",
+        isDir: true,
+        bytes: 2 * GB,
+        files: 5,
+        modifiedMs: Date.UTC(2026, 0, 15, 12),
+      },
+      {
+        path: "C:\\cache\\content",
+        name: "content",
+        isDir: true,
+        bytes: GB,
+        files: 5,
+        modifiedMs: null,
+      },
+    ],
+    othersCount: count,
+    othersBytes: 1024,
+  };
+}
+
+describe("category children", () => {
+  it("expands lazily, lists children and shows the others row", async () => {
+    renderWithProviders(<Shell />);
+    expect(calls.some((c) => c.cmd === "list_category_children")).toBe(false);
+    const toggle = screen.getByRole("button", { name: "Show contents of npm cache" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(toggle);
+
+    const group = await screen.findByRole("group", { name: "Contents of npm cache" });
+    expect(calls.find((c) => c.cmd === "list_category_children")?.args).toEqual({
+      categoryId: "npm",
+    });
+    expect(within(group).getByRole("checkbox", { name: "index" })).toBeChecked();
+    expect(within(group).getByText("Others (2 items)")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Hide contents of npm cache" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    // Only Contents-mode categories with something to clean expand.
+    expect(screen.getAllByRole("button", { name: /^Show contents of/ })).toHaveLength(1);
+  });
+
+  it("unchecking a child makes the category indeterminate and sends the exclusion", async () => {
+    renderWithProviders(<Shell />);
+    await userEvent.click(screen.getByRole("button", { name: "Show contents of npm cache" }));
+    const group = await screen.findByRole("group", { name: "Contents of npm cache" });
+    await userEvent.click(within(group).getByRole("checkbox", { name: "index" }));
+
+    const category = screen.getByRole<HTMLInputElement>("checkbox", { name: "npm cache" });
+    expect(category.indeterminate).toBe(true);
+    expect(category).toBeChecked();
+    expect(screen.getByText(/Selected:/).closest("p")).toHaveTextContent("Selected: 1 GB (1 item)");
+
+    await userEvent.click(screen.getByRole("button", { name: "Clean" }));
+    await screen.findByRole("dialog", { name: "Confirm cleanup" });
+    expect(calls.find((c) => c.cmd === "build_clean_plan")?.args).toEqual({
+      selection: {
+        categories: ["npm"],
+        excludedPaths: [{ categoryId: "npm", path: INDEX_PATH }],
+      },
+    });
+  });
+
+  it("unchecking the category clears the exclusions", async () => {
+    renderWithProviders(<Shell />);
+    await userEvent.click(screen.getByRole("button", { name: "Show contents of npm cache" }));
+    const group = await screen.findByRole("group", { name: "Contents of npm cache" });
+    await userEvent.click(within(group).getByRole("checkbox", { name: "index" }));
+    await userEvent.click(screen.getByRole("checkbox", { name: "npm cache" }));
+    expect(useScanStore.getState().excluded).toEqual({});
+    expect(within(group).getByRole("checkbox", { name: "index" })).toBeDisabled();
+
+    await userEvent.click(screen.getByRole("checkbox", { name: "npm cache" }));
+    expect(
+      screen.getByRole<HTMLInputElement>("checkbox", { name: "npm cache" }).indeterminate,
+    ).toBe(false);
+    expect(within(group).getByRole("checkbox", { name: "index" })).toBeChecked();
+  });
+
+  it("links the expand button to its panel", async () => {
+    renderWithProviders(<Shell />);
+    const toggle = screen.getByRole("button", { name: "Show contents of npm cache" });
+    expect(toggle).not.toHaveAttribute("aria-controls");
+    await userEvent.click(toggle);
+    const hide = screen.getByRole("button", { name: "Hide contents of npm cache" });
+    const panelId = hide.getAttribute("aria-controls") ?? "";
+    expect(panelId).not.toBe("");
+    const group = await screen.findByRole("group", { name: "Contents of npm cache" });
+    expect(group.closest(`[id="${panelId}"]`)).not.toBeNull();
+  });
+
+  it("unchecks the category when every child is left out", async () => {
+    mockBackend({
+      get_disk_usage: () => ({ drive: "C:", totalBytes: 500 * GB, freeBytes: 100 * GB }),
+      get_dry_run: () => ({ enabled: false, forcedByCli: false }),
+      list_category_children: () => childrenOf(0),
+    });
+    renderWithProviders(<Shell />);
+    await userEvent.click(screen.getByRole("button", { name: "Show contents of npm cache" }));
+    const group = await screen.findByRole("group", { name: "Contents of npm cache" });
+    await userEvent.click(within(group).getByRole("checkbox", { name: "index" }));
+    expect(screen.getByRole("checkbox", { name: "npm cache" })).toBeChecked();
+    await userEvent.click(within(group).getByRole("checkbox", { name: "content" }));
+    expect(screen.getByRole("checkbox", { name: "npm cache" })).not.toBeChecked();
+    expect(useScanStore.getState().excluded).toEqual({});
+  });
+
+  it("keeps the category checked when children hidden under others remain", async () => {
+    renderWithProviders(<Shell />);
+    await userEvent.click(screen.getByRole("button", { name: "Show contents of npm cache" }));
+    const group = await screen.findByRole("group", { name: "Contents of npm cache" });
+    await userEvent.click(within(group).getByRole("checkbox", { name: "index" }));
+    await userEvent.click(within(group).getByRole("checkbox", { name: "content" }));
+    expect(screen.getByRole("checkbox", { name: "npm cache" })).toBeChecked();
+  });
+
+  it("explains a stale exclusion instead of cleaning", async () => {
+    mockBackend({
+      get_disk_usage: () => ({ drive: "C:", totalBytes: 500 * GB, freeBytes: 100 * GB }),
+      get_dry_run: () => ({ enabled: false, forcedByCli: false }),
+      build_clean_plan: () => commandError("exclusionMismatch"),
+    });
+    renderWithProviders(<Shell />);
+    await userEvent.click(screen.getByRole("button", { name: "Clean" }));
+    expect(await screen.findByText(/Analyze again and review your selection/)).toBeInTheDocument();
+  });
+
+  it("shows an error with a retry", async () => {
+    let attempts = 0;
+    mockBackend({
+      get_disk_usage: () => ({ drive: "C:", totalBytes: 500 * GB, freeBytes: 100 * GB }),
+      get_dry_run: () => ({ enabled: false, forcedByCli: false }),
+      list_category_children: () => {
+        attempts += 1;
+        return attempts === 1 ? commandError("internal") : childrenOf(0);
+      },
+    });
+    renderWithProviders(<Shell />);
+    await userEvent.click(screen.getByRole("button", { name: "Show contents of npm cache" }));
+    expect(await screen.findByText("Could not list the contents.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("group", { name: "Contents of npm cache" })).toBeInTheDocument();
+    expect(attempts).toBe(2);
+  });
+
+  it("starts without exclusions after a new scan", async () => {
+    useScanStore.setState({
+      expanded: new Set(["npm"]),
+      excluded: { npm: new Set(["C:\\x"]) },
+    });
+    await useScanStore.getState().startScan();
+    expect(useScanStore.getState().excluded).toEqual({});
+    expect(useScanStore.getState().expanded.size).toBe(0);
   });
 });
 

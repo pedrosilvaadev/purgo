@@ -5,9 +5,9 @@
 //! execution accepts nothing but an id issued here. Plans expire after 10 minutes and can be
 //! executed once. Nothing in this module deletes files.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -46,12 +46,24 @@ pub struct UserItem {
     pub kind: UserItemKind,
 }
 
+/// A direct child of a category folder the user unchecked. It can only shrink the plan.
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ExcludedPath {
+    pub category_id: String,
+    pub path: PathBuf,
+}
+
 /// What the user checked in the UI.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct CleanSelection {
     #[serde(default)]
     pub categories: Vec<String>,
+    /// Children of Contents-mode categories to leave out. Paths that are not a direct child of
+    /// a folder of that category match nothing and are ignored.
+    #[serde(default)]
+    pub excluded_paths: Vec<ExcludedPath>,
     #[serde(default)]
     pub items: Vec<UserItem>,
     /// Delete user-picked files permanently instead of sending them to the Recycle Bin.
@@ -102,6 +114,10 @@ pub struct PlanItemSummary {
     pub destination: Destination,
     /// Targets refused by the safety rules.
     pub denied: u32,
+    /// Children the user left out of this category.
+    pub excluded_count: u32,
+    /// Children of this category, left out or not (`excluded_count` of them are not cleaned).
+    pub item_count: u32,
 }
 
 /// The plan as sent to the UI.
@@ -167,6 +183,8 @@ pub enum PlanError {
     Expired,
     #[error("plan building cancelled")]
     Cancelled,
+    #[error("an excluded item no longer matches the category, analyse again")]
+    ExclusionMismatch,
 }
 
 /// Plans waiting for confirmation, by id.
@@ -221,6 +239,15 @@ pub fn build_clean_plan(
     let mut summaries = Vec::new();
     let mut warnings = Vec::new();
 
+    // An exclusion for a category that is not being cleaned cannot be honoured: fail closed.
+    if selection
+        .excluded_paths
+        .iter()
+        .any(|e| !selection.categories.contains(&e.category_id))
+    {
+        return Err(PlanError::ExclusionMismatch);
+    }
+
     for id in &selection.categories {
         if ctx.cancel.is_cancelled() {
             return Err(PlanError::Cancelled);
@@ -229,7 +256,13 @@ pub fn build_clean_plan(
             warnings.push(warning(WarningCode::UnknownCategory, Some(id), None));
             continue;
         };
-        let (item, summary) = plan_category(category, ctx, &mut warnings);
+        let excluded: HashSet<String> = selection
+            .excluded_paths
+            .iter()
+            .filter(|e| e.category_id == *id)
+            .map(|e| path_key(&e.path))
+            .collect();
+        let (item, summary) = plan_category(category, &excluded, ctx, &mut warnings)?;
         work.push(item);
         summaries.push(summary);
     }
@@ -287,11 +320,20 @@ pub fn build_clean_plan(
     })
 }
 
+/// Comparison key of a path: no verbatim prefix, one separator, no trailing separator, lowercase
+/// (Windows paths are case-insensitive).
+fn path_key(path: &Path) -> String {
+    let text = path.to_string_lossy().replace('/', "\\");
+    let text = text.strip_prefix(r"\\?\").unwrap_or(&text);
+    text.trim_end_matches('\\').to_lowercase()
+}
+
 fn plan_category(
     category: &Category,
+    excluded: &HashSet<String>,
     ctx: &PlanContext,
     warnings: &mut Vec<PlanWarning>,
-) -> (WorkItem, PlanItemSummary) {
+) -> Result<(WorkItem, PlanItemSummary), PlanError> {
     let id = category.id.as_str();
     if let Some(process) = ctx.processes.running(&category.process_names).first() {
         warnings.push(warning(
@@ -335,7 +377,17 @@ fn plan_category(
 
     let mut targets = Vec::new();
     let mut denied: Vec<Denied> = Vec::new();
+    let mut excluded_count = 0u32;
+    let mut matched: HashSet<String> = HashSet::new();
     for path in candidates {
+        // Only Contents children can be left out, and only the listed candidates are matched,
+        // so an exclusion can never widen the plan.
+        let key = path_key(&path);
+        if category.mode == CleanMode::Contents && excluded.contains(&key) {
+            excluded_count += 1;
+            matched.insert(key);
+            continue;
+        }
         match ctx.authorizer.authorize(&path, &delete_ctx) {
             Ok(item) => {
                 let size = dir_size(item.as_path(), &size_opts, ctx.cancel).unwrap_or_default();
@@ -351,6 +403,11 @@ fn plan_category(
             Err(Denied::NotFound) => {}
             Err(reason) => denied.push(reason),
         }
+    }
+    // Fail closed: an exclusion that matches nothing means the list the user saw is stale, and
+    // the child they chose to keep might be deleted.
+    if excluded.iter().any(|key| !matched.contains(key)) {
+        return Err(PlanError::ExclusionMismatch);
     }
     if !denied.is_empty() {
         warnings.push(warning(
@@ -371,6 +428,10 @@ fn plan_category(
         // Caches go straight away: sending them to the Recycle Bin frees no space.
         destination: Destination::Permanent,
         denied: u32::try_from(denied.len()).unwrap_or(u32::MAX),
+        excluded_count,
+        item_count: u32::try_from(targets.len())
+            .unwrap_or(u32::MAX)
+            .saturating_add(excluded_count),
     };
     let item = WorkItem {
         category_id: Some(category.id.clone()),
@@ -385,7 +446,7 @@ fn plan_category(
         destination: Destination::Permanent,
         targets,
     };
-    (item, summary)
+    Ok((item, summary))
 }
 
 fn plan_user_item(
@@ -430,6 +491,8 @@ fn plan_user_item(
         files: targets.iter().map(|t| t.files).sum(),
         destination,
         denied,
+        excluded_count: 0,
+        item_count: 1,
     };
     let item = WorkItem {
         category_id: None,

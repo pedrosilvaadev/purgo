@@ -15,6 +15,12 @@ export const commands = {
 	/**  Cancels the running scan, if any. Returns whether a scan was running. */
 	cancelScan: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("cancel_scan", undefined, options),
 	/**
+	 *  Lists what a Contents-mode category would clean, one entry per direct child of its folders.
+	 *  Read-only. Entries the safety rules would refuse are left out, and sizes follow the
+	 *  category's own age and exclusion rules. Cancelled together with the scan.
+	 */
+	listCategoryChildren: (categoryId: string, options?: InvokeOptions) => __TAURI_INVOKE<CategoryChildren_Serialize>("list_category_children", { categoryId }, options),
+	/**
 	 *  Finds files of at least `min_mb` megabytes in the user profile (read-only), skipping
 	 *  `AppData`, `node_modules` and `.git`. Emits `large-files://progress`. Shares the scan slot
 	 *  with [`scan_categories`]: only one scan runs at a time and `cancel_scan` stops either.
@@ -107,6 +113,24 @@ export type CatalogError = {
 	message: string,
 };
 
+export type CategoryChildren = CategoryChildren_Serialize | CategoryChildren_Deserialize;
+
+export type CategoryChildren_Deserialize = {
+	/**  Largest first, at most [`MAX_CHILDREN`]. */
+	entries: ChildEntry_Deserialize[],
+	/**  Items beyond the cap. They stay in the cleanup and cannot be unchecked. */
+	othersCount: number,
+	othersBytes: number,
+};
+
+export type CategoryChildren_Serialize = {
+	/**  Largest first, at most [`MAX_CHILDREN`]. */
+	entries: ChildEntry_Serialize[],
+	/**  Items beyond the cap. They stay in the cleanup and cannot be unchecked. */
+	othersCount: number,
+	othersBytes: number,
+};
+
 export type CategoryResult = CategoryResult_Serialize | CategoryResult_Deserialize;
 
 export type CategoryResult_Deserialize = {
@@ -145,6 +169,28 @@ export type CategoryResult_Serialize = {
 	blockedByProcess: string | null,
 	autoSafe: boolean,
 	risk: Risk,
+};
+
+export type ChildEntry = ChildEntry_Serialize | ChildEntry_Deserialize;
+
+export type ChildEntry_Deserialize = {
+	/**  The path as listed under the category folder. The plan matches exclusions against it. */
+	path: string,
+	name: string,
+	isDir: boolean,
+	bytes: number,
+	files: number,
+	modifiedMs?: number | null,
+};
+
+export type ChildEntry_Serialize = {
+	/**  The path as listed under the category folder. The plan matches exclusions against it. */
+	path: string,
+	name: string,
+	isDir: boolean,
+	bytes: number,
+	files: number,
+	modifiedMs: number | null,
 };
 
 export type CleanMode = 
@@ -268,6 +314,11 @@ export type CleanSelection = CleanSelection_Serialize | CleanSelection_Deseriali
 /**  What the user checked in the UI. */
 export type CleanSelection_Deserialize = {
 	categories?: string[],
+	/**
+	 *  Children of Contents-mode categories to leave out. Paths that are not a direct child of
+	 *  a folder of that category match nothing and are ignored.
+	 */
+	excludedPaths?: ExcludedPath[],
 	items?: UserItem[],
 	/**  Delete user-picked files permanently instead of sending them to the Recycle Bin. */
 	permanentUserFiles?: boolean,
@@ -276,6 +327,11 @@ export type CleanSelection_Deserialize = {
 /**  What the user checked in the UI. */
 export type CleanSelection_Serialize = {
 	categories: string[],
+	/**
+	 *  Children of Contents-mode categories to leave out. Paths that are not a direct child of
+	 *  a folder of that category match nothing and are ignored.
+	 */
+	excludedPaths: ExcludedPath[],
 	items: UserItem[],
 	/**  Delete user-picked files permanently instead of sending them to the Recycle Bin. */
 	permanentUserFiles: boolean,
@@ -288,7 +344,7 @@ export type CleanStep = "deleting" | "emptyingBin" | "runningCommand" | "stoppin
  *  Error returned to the frontend. The message is for logs; the UI shows a translated text
  *  chosen from `kind`.
  */
-export type CommandError = { kind: "cancelled" } | { kind: "busy"; message: string } | { kind: "environment"; message: string } | { kind: "plan"; message: string } | { kind: "internal"; message: string };
+export type CommandError = { kind: "cancelled" } | { kind: "busy"; message: string } | { kind: "environment"; message: string } | { kind: "exclusionMismatch" } | { kind: "plan"; message: string } | { kind: "internal"; message: string };
 
 export type Destination = "recycleBin" | "permanent";
 
@@ -379,6 +435,12 @@ export type DuplicatesScan_Serialize = {
 	scannedFiles: number,
 	/**  Entries that could not be read. */
 	errors: number,
+};
+
+/**  A direct child of a category folder the user unchecked. It can only shrink the plan. */
+export type ExcludedPath = {
+	categoryId: string,
+	path: string,
 };
 
 export type Group = "system" | "dev" | "apps" | "browsers";
@@ -549,6 +611,10 @@ export type PlanItemSummary_Deserialize = {
 	destination: Destination,
 	/**  Targets refused by the safety rules. */
 	denied: number,
+	/**  Children the user left out of this category. */
+	excludedCount: number,
+	/**  Children of this category, left out or not (`excluded_count` of them are not cleaned). */
+	itemCount: number,
 };
 
 /**  One line of the plan summary shown to the user. */
@@ -569,6 +635,10 @@ export type PlanItemSummary_Serialize = {
 	destination: Destination,
 	/**  Targets refused by the safety rules. */
 	denied: number,
+	/**  Children the user left out of this category. */
+	excludedCount: number,
+	/**  Children of this category, left out or not (`excluded_count` of them are not cleaned). */
+	itemCount: number,
 };
 
 export type PlanWarning = PlanWarning_Serialize | PlanWarning_Deserialize;

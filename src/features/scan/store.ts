@@ -3,7 +3,9 @@ import {
   SCAN_DONE_EVENT,
   SCAN_PROGRESS_EVENT,
   type CatalogError,
+  type CategoryChildren_Serialize,
   type CategoryResult_Serialize,
+  type CleanSelection_Deserialize,
   type ScanLevel,
   type ScanProgress,
 } from "../../lib/bindings";
@@ -11,6 +13,12 @@ import { commands, errorKind, onEvent, type ErrorKind } from "../../lib/tauri";
 
 export type CategoryResult = CategoryResult_Serialize;
 export type ScanStatus = "idle" | "scanning" | "done" | "error";
+
+/** Children of one Contents-mode category, loaded when its row is expanded. */
+export type ChildrenState =
+  | { status: "loading" }
+  | { status: "ready"; data: CategoryChildren_Serialize }
+  | { status: "error"; error: ErrorKind };
 
 interface ScanState {
   status: ScanStatus;
@@ -25,6 +33,12 @@ interface ScanState {
   /** Checked category ids. */
   selected: ReadonlySet<string>;
   finishedAt: number | null;
+  /** Expanded category rows. */
+  expanded: ReadonlySet<string>;
+  /** Listed children of expanded categories, by category id. */
+  children: Readonly<Record<string, ChildrenState>>;
+  /** Paths unchecked inside a category, by category id. Sent with the plan; never widen it. */
+  excluded: Readonly<Record<string, ReadonlySet<string>>>;
 
   /** Level of the next scan. Starts from the saved setting; the Smart Scan hero can change it. */
   level: ScanLevel;
@@ -33,6 +47,32 @@ interface ScanState {
   startScan: (level?: ScanLevel) => Promise<void>;
   cancelScan: () => Promise<void>;
   setChecked: (ids: readonly string[], checked: boolean) => void;
+  /** Expands or collapses a category; the first expansion lists its children. */
+  toggleExpanded: (id: string) => void;
+  /** Lists the children again after a failure. */
+  loadChildren: (id: string) => Promise<void>;
+  /** Includes or leaves out one child of a category. */
+  setChildChecked: (categoryId: string, path: string, checked: boolean) => void;
+  /** Selection for the plan: the categories plus the children left out of them. */
+  selectionFor: (ids: readonly string[]) => CleanSelection_Deserialize;
+}
+
+/** What the plan will clean in a category: its size minus the children left out (never below 0). */
+export function plannedBytes(
+  category: CategoryResult,
+  children: ChildrenState | undefined,
+  excluded: ReadonlySet<string> | undefined,
+): number {
+  return Math.max(0, category.bytes - excludedBytes(children, excluded));
+}
+
+/** Bytes of the children left out of a category, once its children are loaded. */
+export function excludedBytes(
+  children: ChildrenState | undefined,
+  excluded: ReadonlySet<string> | undefined,
+): number {
+  if (children?.status !== "ready" || excluded === undefined) return 0;
+  return children.data.entries.filter((e) => excluded.has(e.path)).reduce((n, e) => n + e.bytes, 0);
 }
 
 /**
@@ -64,6 +104,9 @@ export const useScanStore = create<ScanState>()((set, get) => ({
   catalogErrors: [],
   selected: new Set(),
   finishedAt: null,
+  expanded: new Set(),
+  children: {},
+  excluded: {},
 
   level: "simple",
   setLevel: (level) => {
@@ -73,7 +116,17 @@ export const useScanStore = create<ScanState>()((set, get) => ({
   startScan: async (level) => {
     if (get().status === "scanning") return;
     const scanLevel = level ?? get().level;
-    set({ level: scanLevel, status: "scanning", progress: {}, done: 0, total: 0, error: null });
+    set({
+      level: scanLevel,
+      status: "scanning",
+      progress: {},
+      done: 0,
+      total: 0,
+      error: null,
+      expanded: new Set(),
+      children: {},
+      excluded: {},
+    });
 
     const unlisten = await Promise.all([
       onEvent(SCAN_PROGRESS_EVENT, (p) => {
@@ -123,6 +176,64 @@ export const useScanStore = create<ScanState>()((set, get) => ({
       if (checked) next.add(id);
       else next.delete(id);
     }
-    set({ selected: next });
+    // Unchecking a category forgets which of its children were left out.
+    const excluded = { ...get().excluded };
+    if (!checked) for (const id of ids) Reflect.deleteProperty(excluded, id);
+    set({ selected: next, excluded });
+  },
+
+  toggleExpanded: (id) => {
+    const expanded = new Set(get().expanded);
+    if (expanded.has(id)) {
+      expanded.delete(id);
+      set({ expanded });
+      return;
+    }
+    expanded.add(id);
+    set({ expanded });
+    if (get().children[id] === undefined) void get().loadChildren(id);
+  },
+
+  loadChildren: async (id) => {
+    const loading: ChildrenState = { status: "loading" };
+    set((s) => ({ children: { ...s.children, [id]: loading } }));
+    let next: ChildrenState;
+    try {
+      next = { status: "ready", data: await commands.listCategoryChildren(id) };
+    } catch (error) {
+      next = { status: "error", error: errorKind(error) };
+    }
+    // A new scan (or a retry) replaced this request: drop the stale answer.
+    if (get().children[id] !== loading) return;
+    set((s) => ({ children: { ...s.children, [id]: next } }));
+  },
+
+  setChildChecked: (categoryId, path, checked) => {
+    const current = new Set(get().excluded[categoryId]);
+    if (checked) current.delete(path);
+    else current.add(path);
+    const excluded = { ...get().excluded, [categoryId]: current };
+    if (current.size === 0) Reflect.deleteProperty(excluded, categoryId);
+    set({ excluded });
+    // Every child left out (and nothing hidden under "others"): the category is unchecked.
+    const listed = get().children[categoryId];
+    if (
+      listed?.status === "ready" &&
+      listed.data.othersCount === 0 &&
+      listed.data.entries.length > 0 &&
+      listed.data.entries.every((e) => current.has(e.path))
+    ) {
+      get().setChecked([categoryId], false);
+    }
+  },
+
+  selectionFor: (ids) => {
+    const { excluded } = get();
+    const excludedPaths = ids.flatMap((categoryId) =>
+      [...(excluded[categoryId] ?? [])].map((path) => ({ categoryId, path })),
+    );
+    return excludedPaths.length === 0
+      ? { categories: [...ids] }
+      : { categories: [...ids], excludedPaths };
   },
 }));

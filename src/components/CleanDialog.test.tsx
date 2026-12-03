@@ -96,6 +96,8 @@ function planItem(overrides: Partial<PlanItemSummary_Serialize>): PlanItemSummar
     files: 3,
     destination: "permanent",
     denied: 0,
+    excludedCount: 0,
+    itemCount: 3,
     ...overrides,
   };
 }
@@ -116,6 +118,18 @@ function confirmPlan(items: PlanItemSummary_Serialize[]) {
 }
 
 describe("CleanDialog confirmation", () => {
+  it("shows how many items of a category are included when some were left out", () => {
+    confirmPlan([planItem({ excludedCount: 3, itemCount: 12 })]);
+    renderWithProviders(<CleanDialog />);
+    expect(screen.getByText(/9 of 12 items/)).toBeInTheDocument();
+  });
+
+  it("does not mention counts when nothing was left out", () => {
+    confirmPlan([planItem({})]);
+    renderWithProviders(<CleanDialog />);
+    expect(screen.queryByText(/ of 3 items/)).not.toBeInTheDocument();
+  });
+
   it("shows a risk badge per row and no advanced warning for safe items", () => {
     confirmPlan([
       planItem({}),

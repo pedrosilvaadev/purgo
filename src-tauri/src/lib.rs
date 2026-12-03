@@ -29,6 +29,7 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
         .commands(tauri_specta::collect_commands![
             commands::scan::scan_categories,
             commands::scan::cancel_scan,
+            commands::scan::list_category_children,
             commands::scan::find_large_files,
             commands::scan::find_node_modules,
             commands::scan::find_duplicates,
