@@ -201,9 +201,13 @@ export function ItemList({ items, label, detailLabel, onToggle }: ItemListProps)
                   aria-label={item.name}
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium">{item.name}</p>
+                  <p className="truncate font-medium" title={item.name}>
+                    {item.name}
+                  </p>
                   {item.note !== undefined && (
-                    <p className="truncate text-[13px] text-muted">{item.note}</p>
+                    <p className="truncate text-[13px] text-muted" title={item.note}>
+                      {item.note}
+                    </p>
                   )}
                 </div>
                 {item.badges}

@@ -1,6 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { act } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Button, Checkbox, EmptyState, SizeBadge, Tooltip } from ".";
 
 describe("Checkbox", () => {
@@ -32,6 +33,91 @@ describe("Tooltip", () => {
 
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+  });
+});
+
+function stubRects(trigger: Partial<DOMRect>, bubble: { width: number; height: number }) {
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    if (this.getAttribute("role") === "tooltip") return { ...bubble } as DOMRect;
+    return { width: 0, height: 0, ...trigger } as DOMRect;
+  });
+}
+
+describe("Tooltip positioning and timing", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  const setup = () =>
+    render(
+      <Tooltip label="Hello">
+        <button type="button">info</button>
+      </Tooltip>,
+    );
+
+  it("opens after the hover delay, rendered in document.body", () => {
+    vi.useFakeTimers();
+    const { container } = setup();
+    fireEvent.mouseEnter(screen.getByRole("button"));
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    const tip = screen.getByRole("tooltip");
+    expect(tip.parentElement).toBe(document.body);
+    expect(container).not.toContainElement(tip);
+    fireEvent.mouseLeave(screen.getByRole("button"));
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+  });
+
+  it("opens immediately on focus", () => {
+    setup();
+    act(() => {
+      screen.getByRole("button").focus();
+    });
+    expect(screen.getByRole("tooltip")).toBeInTheDocument();
+  });
+
+  it("closes on scroll", () => {
+    setup();
+    act(() => {
+      screen.getByRole("button").focus();
+    });
+    fireEvent.scroll(document.body);
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+  });
+
+  it("flips to the bottom when there is no room on top", () => {
+    stubRects({ top: 2, bottom: 30, left: 400, width: 40 }, { width: 80, height: 24 });
+    setup();
+    act(() => {
+      screen.getByRole("button").focus();
+    });
+    expect(screen.getByRole("tooltip").style.top).toBe("36px");
+  });
+
+  it("stays on top when it fits", () => {
+    stubRects({ top: 200, bottom: 230, left: 400, width: 40 }, { width: 80, height: 24 });
+    setup();
+    act(() => {
+      screen.getByRole("button").focus();
+    });
+    expect(screen.getByRole("tooltip").style.top).toBe("170px");
+  });
+
+  it("clamps horizontally inside the viewport", () => {
+    stubRects(
+      { top: 200, bottom: 230, left: window.innerWidth - 10, width: 10 },
+      { width: 120, height: 24 },
+    );
+    setup();
+    act(() => {
+      screen.getByRole("button").focus();
+    });
+    expect(screen.getByRole("tooltip").style.left).toBe(`${String(window.innerWidth - 8 - 120)}px`);
   });
 });
 
