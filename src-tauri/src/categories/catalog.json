@@ -11,7 +11,8 @@
       "defaultChecked": true,
       "requiresAdmin": false,
       "minAgeHours": 24,
-      "autoSafe": true
+      "autoSafe": true,
+      "risk": "safe"
     },
     {
       "id": "windows-temp",
@@ -22,7 +23,8 @@
       "defaultChecked": true,
       "requiresAdmin": true,
       "minAgeHours": 24,
-      "autoSafe": false
+      "autoSafe": false,
+      "risk": "advanced"
     },
     {
       "id": "windows-update",
@@ -34,7 +36,8 @@
       "defaultChecked": true,
       "requiresAdmin": true,
       "stopServices": ["wuauserv"],
-      "autoSafe": false
+      "autoSafe": false,
+      "risk": "advanced"
     },
     {
       "id": "crash-dumps",
@@ -44,7 +47,8 @@
       "mode": "contents",
       "defaultChecked": true,
       "requiresAdmin": false,
-      "autoSafe": false
+      "autoSafe": false,
+      "risk": "caution"
     },
     {
       "id": "wer",
@@ -54,7 +58,8 @@
       "mode": "contents",
       "defaultChecked": true,
       "requiresAdmin": false,
-      "autoSafe": false
+      "autoSafe": false,
+      "risk": "caution"
     },
     {
       "id": "thumbcache",
@@ -65,7 +70,8 @@
       "mode": "files",
       "defaultChecked": false,
       "requiresAdmin": false,
-      "autoSafe": false
+      "autoSafe": false,
+      "risk": "caution"
     },
     {
       "id": "shader-cache",
@@ -80,7 +86,8 @@
       "mode": "contents",
       "defaultChecked": true,
       "requiresAdmin": false,
-      "autoSafe": true
+      "autoSafe": true,
+      "risk": "safe"
     },
     {
       "id": "inet-cache",
@@ -90,7 +97,8 @@
       "mode": "contents",
       "defaultChecked": true,
       "requiresAdmin": false,
-      "autoSafe": true
+      "autoSafe": true,
+      "risk": "safe"
     },
     {
       "id": "recycle-bin",
@@ -99,7 +107,8 @@
       "mode": "recycleBin",
       "defaultChecked": false,
       "requiresAdmin": false,
-      "autoSafe": false
+      "autoSafe": false,
+      "risk": "caution"
     },
     {
       "id": "npm",
@@ -109,7 +118,8 @@
       "mode": "contents",
       "defaultChecked": true,
       "requiresAdmin": false,
-      "autoSafe": true
+      "autoSafe": true,
+      "risk": "safe"
     },
     {
       "id": "pnpm",
@@ -121,7 +131,8 @@
       "defaultChecked": true,
       "requiresAdmin": false,
       "suggestedCommand": ["pnpm", "store", "prune"],
-      "autoSafe": false
+      "autoSafe": false,
+      "risk": "safe"
     },
     {
       "id": "yarn",
@@ -131,7 +142,8 @@
       "mode": "contents",
       "defaultChecked": true,
       "requiresAdmin": false,
-      "autoSafe": true
+      "autoSafe": true,
+      "risk": "safe"
     },
     {
       "id": "bun",
@@ -141,7 +153,8 @@
       "mode": "contents",
       "defaultChecked": true,
       "requiresAdmin": false,
-      "autoSafe": true
+      "autoSafe": true,
+      "risk": "safe"
     },
     {
       "id": "python",
@@ -155,7 +168,8 @@
       "mode": "contents",
       "defaultChecked": true,
       "requiresAdmin": false,
-      "autoSafe": true
+      "autoSafe": true,
+      "risk": "safe"
     },
     {
       "id": "nuget",
@@ -166,7 +180,8 @@
       "mode": "contents",
       "defaultChecked": false,
       "requiresAdmin": false,
-      "autoSafe": false
+      "autoSafe": false,
+      "risk": "caution"
     },
     {
       "id": "gradle",
@@ -177,7 +192,8 @@
       "mode": "contents",
       "defaultChecked": false,
       "requiresAdmin": false,
-      "autoSafe": false
+      "autoSafe": false,
+      "risk": "caution"
     },
     {
       "id": "go-cargo",
@@ -187,7 +203,8 @@
       "mode": "contents",
       "defaultChecked": true,
       "requiresAdmin": false,
-      "autoSafe": true
+      "autoSafe": true,
+      "risk": "safe"
     },
     {
       "id": "dot-cache",
@@ -198,7 +215,8 @@
       "mode": "contents",
       "defaultChecked": false,
       "requiresAdmin": false,
-      "autoSafe": false
+      "autoSafe": false,
+      "risk": "caution"
     },
     {
       "id": "docker",
@@ -210,7 +228,8 @@
       "requiresAdmin": false,
       "infoCommand": ["docker", "system", "df"],
       "command": ["docker", "system", "prune", "--force"],
-      "autoSafe": false
+      "autoSafe": false,
+      "risk": "advanced"
     },
     {
       "id": "vscode",
@@ -223,7 +242,8 @@
       "defaultChecked": true,
       "requiresAdmin": false,
       "processNames": ["Code"],
-      "autoSafe": true
+      "autoSafe": true,
+      "risk": "safe"
     },
     {
       "id": "cursor",
@@ -236,7 +256,8 @@
       "defaultChecked": true,
       "requiresAdmin": false,
       "processNames": ["Cursor"],
-      "autoSafe": true
+      "autoSafe": true,
+      "risk": "safe"
     },
     {
       "id": "claude",
@@ -249,7 +270,8 @@
       "defaultChecked": true,
       "requiresAdmin": false,
       "processNames": ["Claude"],
-      "autoSafe": true
+      "autoSafe": true,
+      "risk": "safe"
     },
     {
       "id": "chat-apps",
@@ -264,7 +286,8 @@
       "defaultChecked": true,
       "requiresAdmin": false,
       "processNames": ["Discord", "slack", "ms-teams", "Teams"],
-      "autoSafe": true
+      "autoSafe": false,
+      "risk": "caution"
     },
     {
       "id": "chrome",
@@ -277,7 +300,8 @@
       "defaultChecked": true,
       "requiresAdmin": false,
       "processNames": ["chrome"],
-      "autoSafe": true
+      "autoSafe": true,
+      "risk": "safe"
     },
     {
       "id": "edge",
@@ -290,7 +314,8 @@
       "defaultChecked": true,
       "requiresAdmin": false,
       "processNames": ["msedge"],
-      "autoSafe": true
+      "autoSafe": true,
+      "risk": "safe"
     },
     {
       "id": "brave",
@@ -303,7 +328,8 @@
       "defaultChecked": true,
       "requiresAdmin": false,
       "processNames": ["brave"],
-      "autoSafe": true
+      "autoSafe": true,
+      "risk": "safe"
     },
     {
       "id": "firefox",
@@ -314,7 +340,8 @@
       "defaultChecked": true,
       "requiresAdmin": false,
       "processNames": ["firefox"],
-      "autoSafe": true
+      "autoSafe": true,
+      "risk": "safe"
     }
   ]
 }

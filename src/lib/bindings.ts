@@ -8,10 +8,10 @@ import type { InvokeOptions } from "@tauri-apps/api/core";
 /** Commands */
 export const commands = {
 	/**
-	 *  Scans every category (read-only) and emits `scan://progress` per category and `scan://done`
-	 *  at the end. Only one scan runs at a time.
+	 *  Scans the categories included at `level` (read-only) and emits `scan://progress` per category
+	 *  and `scan://done` at the end. Only one scan runs at a time.
 	 */
-	scanCategories: (options?: InvokeOptions) => __TAURI_INVOKE<CategoryResult_Serialize[]>("scan_categories", undefined, options),
+	scanCategories: (level: ScanLevel, options?: InvokeOptions) => __TAURI_INVOKE<CategoryResult_Serialize[]>("scan_categories", { level }, options),
 	/**  Cancels the running scan, if any. Returns whether a scan was running. */
 	cancelScan: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("cancel_scan", undefined, options),
 	/**
@@ -125,6 +125,7 @@ export type CategoryResult_Deserialize = {
 	requiresAdmin: boolean,
 	blockedByProcess?: string | null,
 	autoSafe: boolean,
+	risk: Risk,
 };
 
 export type CategoryResult_Serialize = {
@@ -143,6 +144,7 @@ export type CategoryResult_Serialize = {
 	requiresAdmin: boolean,
 	blockedByProcess: string | null,
 	autoSafe: boolean,
+	risk: Risk,
 };
 
 export type CleanMode = 
@@ -537,6 +539,11 @@ export type PlanItemSummary_Deserialize = {
 	/**  For user-picked items, the path being deleted. */
 	path?: string | null,
 	mode?: CleanMode | null,
+	/**
+	 *  Catalog risk of the category. `None` for user-picked items: the user chose each one
+	 *  explicitly, so there is no category level to show.
+	 */
+	risk?: Risk | null,
 	bytes: number,
 	files: number,
 	destination: Destination,
@@ -552,6 +559,11 @@ export type PlanItemSummary_Serialize = {
 	/**  For user-picked items, the path being deleted. */
 	path: string | null,
 	mode: CleanMode | null,
+	/**
+	 *  Catalog risk of the category. `None` for user-picked items: the user chose each one
+	 *  explicitly, so there is no category level to show.
+	 */
+	risk: Risk | null,
 	bytes: number,
 	files: number,
 	destination: Destination,
@@ -579,12 +591,33 @@ export type RecycleBinUsage = {
 	items: number,
 };
 
+/**
+ *  How much care a category deserves. UI and plan metadata only: it never relaxes the
+ *  `Authorizer` rules (ADR 0008).
+ */
+export type Risk = 
+/**  Caches the owning app rebuilds on its own. */
+"safe" | 
+/**  Harmless to delete, but the user may lose something (history, thumbnails, Recycle Bin). */
+"caution" | 
+/**  Needs administrator rights or runs a command. */
+"advanced";
+
 export type ScanDone = {
 	totalBytes: number,
 	categories: number,
 	/**  Catalog entries that failed validation and were left out of the scan. */
 	catalogErrors: CatalogError[],
 };
+
+/**  How deep a scan goes: which risk levels are included. */
+export type ScanLevel = 
+/**  Safe categories only. */
+"simple" | 
+/**  Safe and caution categories. */
+"medium" | 
+/**  Every category. */
+"complete";
 
 export type ScanProgress = {
 	categoryId: string,
@@ -622,6 +655,8 @@ export type Settings_Deserialize = {
 	 *  used while `scheduled_scan` is on.
 	 */
 	autoClean?: boolean,
+	/**  Default scan level of the Smart Scan screen. Older files without it load as `simple`. */
+	scanLevel?: ScanLevel,
 };
 
 export type Settings_Serialize = {
@@ -646,6 +681,8 @@ export type Settings_Serialize = {
 	 *  used while `scheduled_scan` is on.
 	 */
 	autoClean: boolean,
+	/**  Default scan level of the Smart Scan screen. Older files without it load as `simple`. */
+	scanLevel: ScanLevel,
 };
 
 export type SkipKind = 

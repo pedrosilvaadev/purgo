@@ -54,6 +54,7 @@ function backend(overrides: Record<string, (args: Record<string, unknown>) => un
           nameKey: null,
           path: files[1]?.path,
           mode: "files",
+          risk: null,
           bytes: 4 * GB,
           files: 1,
           destination: "recycleBin",

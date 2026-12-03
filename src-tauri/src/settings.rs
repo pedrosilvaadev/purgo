@@ -11,6 +11,8 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
+use crate::categories::ScanLevel;
+
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub enum Language {
     #[default]
@@ -70,6 +72,8 @@ pub struct Settings {
     /// After a scheduled scan, clean the categories marked `autoSafe`. Off by default, and only
     /// used while `scheduled_scan` is on.
     pub auto_clean: bool,
+    /// Default scan level of the Smart Scan screen. Older files without it load as `simple`.
+    pub scan_level: ScanLevel,
 }
 
 impl Default for Settings {
@@ -85,6 +89,7 @@ impl Default for Settings {
             check_updates: true,
             scheduled_scan: ScanSchedule::Off,
             auto_clean: false,
+            scan_level: ScanLevel::Simple,
         }
     }
 }

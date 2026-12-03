@@ -4,7 +4,7 @@ use std::path::Path;
 
 use common::write_file;
 use purgo_lib::categories::expand::EnvVars;
-use purgo_lib::categories::{Catalog, CleanMode, Group};
+use purgo_lib::categories::{Catalog, CleanMode, Group, Risk, ScanLevel};
 use tempfile::TempDir;
 
 #[test]
@@ -141,17 +141,17 @@ fn invalid_entries_are_reported_and_skipped() {
         "version": 1,
         "categories": [
             { "id": "ok", "group": "dev", "nameKey": "category.ok.name", "paths": ["%TEMP%\\x"],
-              "mode": "contents", "defaultChecked": true, "requiresAdmin": false, "autoSafe": true },
+              "mode": "contents", "defaultChecked": true, "requiresAdmin": false, "autoSafe": true, "risk": "safe" },
             { "id": "abs", "group": "dev", "nameKey": "category.abs.name", "paths": ["C:\\Windows"],
-              "mode": "contents", "defaultChecked": true, "requiresAdmin": false, "autoSafe": false },
+              "mode": "contents", "defaultChecked": true, "requiresAdmin": false, "autoSafe": false, "risk": "safe" },
             { "id": "up", "group": "dev", "nameKey": "category.up.name", "paths": ["%TEMP%\\..\\.."],
-              "mode": "contents", "defaultChecked": true, "requiresAdmin": false, "autoSafe": false },
+              "mode": "contents", "defaultChecked": true, "requiresAdmin": false, "autoSafe": false, "risk": "safe" },
             { "id": "typo", "group": "dev", "nameKey": "category.typo.name", "pathz": [],
-              "mode": "contents", "defaultChecked": true, "requiresAdmin": false, "autoSafe": false },
+              "mode": "contents", "defaultChecked": true, "requiresAdmin": false, "autoSafe": false, "risk": "safe" },
             { "id": "ok", "group": "dev", "nameKey": "category.ok.name", "paths": ["%TEMP%\\y"],
-              "mode": "contents", "defaultChecked": true, "requiresAdmin": false, "autoSafe": true },
+              "mode": "contents", "defaultChecked": true, "requiresAdmin": false, "autoSafe": true, "risk": "safe" },
             { "id": "cmd", "group": "dev", "nameKey": "category.cmd.name", "mode": "command",
-              "defaultChecked": false, "requiresAdmin": false, "autoSafe": false }
+              "defaultChecked": false, "requiresAdmin": false, "autoSafe": false, "risk": "advanced" }
         ]
     }"#;
     let catalog = Catalog::from_json(json);
@@ -159,6 +159,59 @@ fn invalid_entries_are_reported_and_skipped() {
     assert_eq!(ids, ["ok"]);
     let failed: Vec<_> = catalog.errors.iter().map(|e| e.entry.as_str()).collect();
     assert_eq!(failed, ["abs", "up", "typo", "ok", "cmd"]);
+}
+
+fn entry(extra: &str) -> String {
+    format!(
+        r#"{{ "version": 1, "categories": [ {{ "id": "x", "group": "dev",
+            "nameKey": "category.x.name", "paths": ["%TEMP%\\x"], "mode": "contents",
+            "defaultChecked": true, {extra} }} ] }}"#
+    )
+}
+
+#[test]
+fn every_embedded_category_has_a_consistent_risk() {
+    let catalog = Catalog::embedded();
+    assert!(catalog.errors.is_empty(), "{:?}", catalog.errors);
+    for c in &catalog.categories {
+        if c.requires_admin || c.mode == CleanMode::Command {
+            assert_eq!(c.risk, Risk::Advanced, "{}", c.id);
+        }
+        if c.auto_safe {
+            assert_eq!(c.risk, Risk::Safe, "{}", c.id);
+        }
+    }
+    assert_eq!(catalog.get("user-temp").unwrap().risk, Risk::Safe);
+    assert_eq!(catalog.get("nuget").unwrap().risk, Risk::Caution);
+    assert_eq!(catalog.get("windows-update").unwrap().risk, Risk::Advanced);
+}
+
+#[test]
+fn risk_is_required_and_checked_against_other_fields() {
+    let ok = Catalog::from_json(&entry(
+        r#""requiresAdmin": false, "autoSafe": false, "risk": "caution""#,
+    ));
+    assert!(ok.errors.is_empty(), "{:?}", ok.errors);
+
+    for extra in [
+        r#""requiresAdmin": false, "autoSafe": false"#,
+        r#""requiresAdmin": false, "autoSafe": false, "risk": "bogus""#,
+        r#""requiresAdmin": true, "autoSafe": false, "risk": "caution""#,
+        r#""requiresAdmin": false, "autoSafe": true, "risk": "caution""#,
+    ] {
+        let catalog = Catalog::from_json(&entry(extra));
+        assert!(catalog.categories.is_empty(), "{extra}");
+        assert_eq!(catalog.errors.len(), 1, "{extra}");
+    }
+}
+
+#[test]
+fn scan_levels_include_the_expected_risks() {
+    assert!(ScanLevel::Simple.includes(Risk::Safe));
+    assert!(!ScanLevel::Simple.includes(Risk::Caution));
+    assert!(ScanLevel::Medium.includes(Risk::Caution));
+    assert!(!ScanLevel::Medium.includes(Risk::Advanced));
+    assert!(ScanLevel::Complete.includes(Risk::Advanced));
 }
 
 #[test]

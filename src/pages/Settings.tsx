@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Card, Checkbox } from "../components";
 import { FolderIcon } from "../components/icons";
+import { SCAN_LEVELS } from "../features/scan/catalog";
 import { MIN_SIZES_MB } from "../features/largeFiles/store";
 import { AGES_DAYS } from "../features/nodeModules/store";
 import {
@@ -335,6 +336,18 @@ export function Settings() {
                 }}
               />
               <DuplicateFolders folders={data.duplicateFolders} save={save} />
+              <div className="flex flex-col gap-1">
+                <Select
+                  label={t("level.setting")}
+                  value={data.scanLevel}
+                  options={SCAN_LEVELS}
+                  format={(level) => t(`level.${level}`)}
+                  onChange={(scanLevel) => {
+                    save({ scanLevel });
+                  }}
+                />
+                <p className="text-muted">{t("level.settingHelp")}</p>
+              </div>
             </div>
           </Card>
           <Card title={t("schedule.label")}>

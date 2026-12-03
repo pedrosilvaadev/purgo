@@ -1,6 +1,6 @@
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { useTranslation } from "react-i18next";
-import { Button, EmptyState, Skeleton, Tooltip } from "../components";
+import { Button, EmptyState, RiskBadge, Skeleton, Tooltip } from "../components";
 import { AdminBanner } from "../components/AdminBanner";
 import { ItemList, type ListItem } from "../components/ItemList";
 import { CheckIcon, LockIcon, SparkleIcon, WarningIcon } from "../components/icons";
@@ -19,6 +19,7 @@ function Badges({ category }: { category: CategoryResult }) {
   const { t } = useTranslation();
   return (
     <span className="flex items-center gap-1">
+      <RiskBadge risk={category.risk} />
       {category.requiresAdmin && (
         <Tooltip label={t("warning.requiresAdmin")}>
           <span

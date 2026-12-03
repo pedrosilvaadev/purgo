@@ -2,7 +2,7 @@ import { act, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { useCleanStore } from "../features/clean/store";
 import { useLanguageStore } from "../i18n";
-import type { CleanProgress_Serialize } from "../lib/bindings";
+import type { CleanProgress_Serialize, PlanItemSummary_Serialize } from "../lib/bindings";
 import { renderWithProviders } from "../test/utils";
 import { CleanDialog } from "./CleanDialog";
 
@@ -82,5 +82,69 @@ describe("CleanDialog while cleaning", () => {
       startCleaning(progress({ bytesDone: 600 }));
     });
     expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "60");
+  });
+});
+
+function planItem(overrides: Partial<PlanItemSummary_Serialize>): PlanItemSummary_Serialize {
+  return {
+    categoryId: "npm",
+    nameKey: "category.npm.name",
+    path: null,
+    mode: "contents",
+    risk: "safe",
+    bytes: 1000,
+    files: 3,
+    destination: "permanent",
+    denied: 0,
+    ...overrides,
+  };
+}
+
+function confirmPlan(items: PlanItemSummary_Serialize[]) {
+  useCleanStore.setState({
+    phase: "confirm",
+    plan: {
+      id: "p1",
+      items,
+      totalBytes: items.reduce((sum, i) => sum + i.bytes, 0),
+      destination: "permanent",
+      warnings: [],
+      dryRun: false,
+      expiresInSecs: 300,
+    },
+  });
+}
+
+describe("CleanDialog confirmation", () => {
+  it("shows a risk badge per row and no advanced warning for safe items", () => {
+    confirmPlan([
+      planItem({}),
+      planItem({ categoryId: "nuget", nameKey: "category.nuget.name", risk: "caution" }),
+    ]);
+    renderWithProviders(<CleanDialog />);
+    expect(screen.getByText("Safe")).toBeInTheDocument();
+    expect(screen.getByText("Caution")).toBeInTheDocument();
+    expect(screen.queryByText(/advanced items/)).not.toBeInTheDocument();
+  });
+
+  it("warns prominently when an advanced item is selected", () => {
+    confirmPlan([
+      planItem({}),
+      planItem({
+        categoryId: "windows-update",
+        nameKey: "category.windowsUpdate.name",
+        risk: "advanced",
+      }),
+    ]);
+    renderWithProviders(<CleanDialog />);
+    expect(screen.getByText("Advanced")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(/advanced items/);
+  });
+
+  it("shows no badge for items the user picked by hand", () => {
+    confirmPlan([planItem({ categoryId: null, nameKey: null, path: "C:\big.iso", risk: null })]);
+    renderWithProviders(<CleanDialog />);
+    expect(screen.queryByText("Safe")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });

@@ -16,6 +16,7 @@ export function category(overrides: Partial<CategoryResult> & { id: string }): C
     requiresAdmin: false,
     blockedByProcess: null,
     autoSafe: false,
+    risk: "safe",
     ...overrides,
   };
 }
@@ -35,6 +36,7 @@ export function sampleResults(): CategoryResult[] {
       nameKey: "category.windowsTemp.name",
       bytes: GB / 2,
       requiresAdmin: true,
+      risk: "advanced",
     }),
     category({ id: "npm", group: "dev", nameKey: "category.npm.name", bytes: 3 * GB }),
     category({
@@ -44,6 +46,7 @@ export function sampleResults(): CategoryResult[] {
       noteKey: "category.reviewFirst.note",
       bytes: GB,
       defaultChecked: false,
+      risk: "caution",
     }),
     category({
       id: "vscode",

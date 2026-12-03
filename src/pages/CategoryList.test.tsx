@@ -18,6 +18,7 @@ const plan = {
       nameKey: "category.npm.name",
       path: null,
       mode: "contents",
+      risk: "safe",
       bytes: 3 * GB,
       files: 10,
       destination: "permanent",
@@ -98,6 +99,18 @@ describe("category list", () => {
     expect(within(rows[1] as HTMLElement).getByText(/Review first/)).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "npm cache" })).toBeChecked();
     expect(screen.getByRole("checkbox", { name: "NuGet packages" })).not.toBeChecked();
+  });
+
+  it("shows a risk badge with text on each category", () => {
+    renderWithProviders(<Shell />);
+    const list = screen.getByRole("list", { name: "Development" });
+    const rows = within(list).getAllByRole("listitem");
+    expect(within(rows[0] as HTMLElement).getByText("Safe")).toBeInTheDocument();
+    expect(within(rows[1] as HTMLElement).getByText("Caution")).toBeInTheDocument();
+    act(() => {
+      useNavigation.setState({ channel: "system" });
+    });
+    expect(screen.getByText("Advanced")).toBeInTheDocument();
   });
 
   it("marks admin-only and blocked categories", () => {
@@ -252,9 +265,9 @@ describe("administrator rights", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("checks admin-only categories by default after a scan when elevated", async () => {
+  it("keeps advanced admin-only categories unchecked even when elevated", async () => {
     mockBackend({ scan_categories: () => sampleResults(), is_elevated: () => true });
     await useScanStore.getState().startScan();
-    expect(useScanStore.getState().selected.has("windows-temp")).toBe(true);
+    expect(useScanStore.getState().selected.has("windows-temp")).toBe(false);
   });
 });

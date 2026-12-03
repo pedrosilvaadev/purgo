@@ -11,7 +11,7 @@ use super::size::{dir_size, SizeOptions, SizeResult};
 use super::ScanError;
 use crate::cancel::CancelToken;
 use crate::categories::expand::EnvVars;
-use crate::categories::{Catalog, Category, CleanMode, Group};
+use crate::categories::{Catalog, Category, CleanMode, Group, Risk, ScanLevel};
 use crate::processes::ProcessSnapshot;
 
 #[derive(Debug, Clone, Serialize, Type)]
@@ -35,6 +35,7 @@ pub struct CategoryResult {
     pub requires_admin: bool,
     pub blocked_by_process: Option<String>,
     pub auto_safe: bool,
+    pub risk: Risk,
 }
 
 #[derive(Debug, Clone, Serialize, Type)]
@@ -55,21 +56,27 @@ pub trait RecycleBinProbe: Sync {
     fn size(&self) -> Option<(u64, u64)>;
 }
 
-/// Scans all categories. `on_progress` is called once per category, from worker threads, with
-/// a strictly increasing `done` counter.
+/// Scans the categories included at `level`. `on_progress` is called once per scanned category,
+/// from worker threads, with a strictly increasing `done` counter. The level only chooses what is
+/// scanned; it does not change what the cleaner is allowed to delete.
 pub fn scan_categories(
     catalog: &Catalog,
+    level: ScanLevel,
     env: &EnvVars,
     recycle_bin: &dyn RecycleBinProbe,
     processes: &ProcessSnapshot,
     cancel: &CancelToken,
     on_progress: &(dyn Fn(ScanProgress) + Sync),
 ) -> Result<Vec<CategoryResult>, ScanError> {
-    let total = u32::try_from(catalog.categories.len()).unwrap_or(u32::MAX);
+    let selected: Vec<&Category> = catalog
+        .categories
+        .iter()
+        .filter(|c| level.includes(c.risk))
+        .collect();
+    let total = u32::try_from(selected.len()).unwrap_or(u32::MAX);
     let done = Mutex::new(0u32);
 
-    let mut results: Vec<CategoryResult> = catalog
-        .categories
+    let mut results: Vec<CategoryResult> = selected
         .par_iter()
         .map(|category| {
             let result = scan_one(category, env, recycle_bin, processes, cancel);
@@ -147,5 +154,6 @@ fn scan_one(
         requires_admin: category.requires_admin,
         blocked_by_process,
         auto_safe: category.auto_safe,
+        risk: category.risk,
     }
 }

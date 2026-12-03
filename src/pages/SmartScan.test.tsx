@@ -6,7 +6,7 @@ import { useNavigation } from "../features/navigation/store";
 import { defaultSelection, useScanStore } from "../features/scan/store";
 import { useLanguageStore } from "../i18n";
 import { SCAN_PROGRESS_EVENT } from "../lib/bindings";
-import { sampleResults } from "../test/fixtures";
+import { category, sampleResults } from "../test/fixtures";
 import { GB, commandError, mockBackend, renderWithProviders } from "../test/utils";
 import { SmartScan } from "./SmartScan";
 
@@ -20,6 +20,7 @@ function resetStore() {
     error: null,
     catalogErrors: [],
     selected: new Set(),
+    level: "simple",
   });
 }
 
@@ -106,9 +107,44 @@ describe("Smart Scan", () => {
 });
 
 describe("default selection", () => {
-  it("checks recommended categories with data, leaving admin ones out unless elevated", () => {
+  it("checks recommended categories with data and never an advanced one", () => {
     const results = sampleResults();
     expect([...defaultSelection(results, false)].sort()).toEqual(["chrome", "npm", "user-temp"]);
-    expect(defaultSelection(results, true).has("windows-temp")).toBe(true);
+    // Even elevated, an advanced category stays unchecked.
+    expect(defaultSelection(results, true).has("windows-temp")).toBe(false);
+  });
+
+  it("still leaves non-advanced admin categories out unless elevated", () => {
+    const results = [category({ id: "x", requiresAdmin: true, risk: "caution" })];
+    expect(defaultSelection(results, false).size).toBe(0);
+    expect(defaultSelection(results, true).has("x")).toBe(true);
+  });
+});
+
+describe("scan level", () => {
+  it("starts from the store level and passes the chosen level to the scan", async () => {
+    const levels: unknown[] = [];
+    useScanStore.setState({ level: "medium" });
+    mockBackend({
+      scan_categories: (args) => {
+        levels.push(args.level);
+        return sampleResults();
+      },
+    });
+    renderWithProviders(<SmartScan />);
+
+    expect(screen.getByRole("radio", { name: /Medium/ })).toBeChecked();
+    await userEvent.click(screen.getByRole("radio", { name: /Complete/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Analyze" }));
+    await screen.findByText("7 GB");
+    expect(levels).toEqual(["complete"]);
+  });
+
+  it("shows a risk badge on the results", async () => {
+    mockBackend({ scan_categories: () => sampleResults() });
+    renderWithProviders(<SmartScan />);
+    await userEvent.click(screen.getByRole("button", { name: "Analyze" }));
+    await screen.findByText("7 GB");
+    expect(screen.getAllByText("Safe").length).toBeGreaterThan(0);
   });
 });

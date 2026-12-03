@@ -6,7 +6,7 @@ use std::sync::Mutex;
 use common::write_file;
 use purgo_lib::cancel::CancelToken;
 use purgo_lib::categories::expand::EnvVars;
-use purgo_lib::categories::Catalog;
+use purgo_lib::categories::{Catalog, Risk, ScanLevel};
 use purgo_lib::processes::ProcessSnapshot;
 use purgo_lib::scanner::categories::{scan_categories, RecycleBinProbe, ScanProgress};
 use purgo_lib::scanner::ScanError;
@@ -47,6 +47,7 @@ fn scans_a_fake_profile_with_ordered_progress() {
 
     let results = scan_categories(
         &catalog,
+        ScanLevel::Complete,
         &env,
         &FakeRecycleBin(4_096, 2),
         &ProcessSnapshot::default(),
@@ -84,6 +85,7 @@ fn scan_never_deletes_anything() {
     let before = common::snapshot_tree(tmp.path());
     scan_categories(
         &Catalog::embedded(),
+        ScanLevel::Complete,
         &env,
         &FakeRecycleBin(0, 0),
         &ProcessSnapshot::default(),
@@ -101,6 +103,7 @@ fn cancelled_scan_is_reported() {
     cancel.cancel();
     let err = scan_categories(
         &Catalog::embedded(),
+        ScanLevel::Complete,
         &env,
         &FakeRecycleBin(0, 0),
         &ProcessSnapshot::default(),
@@ -116,6 +119,7 @@ fn running_app_unchecks_its_category() {
     let (_tmp, env) = fake_profile();
     let results = scan_categories(
         &Catalog::embedded(),
+        ScanLevel::Complete,
         &env,
         &FakeRecycleBin(0, 0),
         &ProcessSnapshot::from_names(["Code.exe"]),
@@ -128,4 +132,44 @@ fn running_app_unchecks_its_category() {
     assert_eq!(vscode.blocked_by_process.as_deref(), Some("Code"));
     let npm = results.iter().find(|r| r.id == "npm").unwrap();
     assert!(npm.default_checked && npm.blocked_by_process.is_none());
+}
+
+#[test]
+fn level_filters_which_categories_are_scanned() {
+    let (_tmp, env) = fake_profile();
+    let catalog = Catalog::embedded();
+    let scan = |level| {
+        let events = Mutex::new(0u32);
+        let results = scan_categories(
+            &catalog,
+            level,
+            &env,
+            &FakeRecycleBin(4_096, 2),
+            &ProcessSnapshot::default(),
+            &CancelToken::new(),
+            &|p| *events.lock().unwrap() = p.total,
+        )
+        .unwrap();
+        (results, events.into_inner().unwrap())
+    };
+    let ids = |r: &[purgo_lib::scanner::categories::CategoryResult]| {
+        r.iter().map(|c| c.id.clone()).collect::<HashSet<_>>()
+    };
+
+    let (simple, simple_total) = scan(ScanLevel::Simple);
+    assert!(simple.iter().all(|r| r.risk == Risk::Safe));
+    assert_eq!(simple_total as usize, simple.len());
+    assert!(ids(&simple).contains("npm"));
+    assert!(!ids(&simple).contains("recycle-bin"));
+    assert!(!ids(&simple).contains("windows-temp"));
+
+    let (medium, _) = scan(ScanLevel::Medium);
+    assert!(medium.iter().all(|r| r.risk != Risk::Advanced));
+    assert!(ids(&medium).contains("recycle-bin"));
+    assert!(!ids(&medium).contains("docker"));
+
+    let (complete, _) = scan(ScanLevel::Complete);
+    assert_eq!(complete.len(), catalog.categories.len());
+    assert!(ids(&simple).is_subset(&ids(&medium)));
+    assert!(ids(&medium).is_subset(&ids(&complete)));
 }

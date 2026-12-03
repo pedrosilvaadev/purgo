@@ -6,6 +6,7 @@ import { commands, queryKeys } from "../../lib/tauri";
 import { useDuplicatesStore } from "../duplicates/store";
 import { useLargeFilesStore } from "../largeFiles/store";
 import { useNodeModulesStore } from "../nodeModules/store";
+import { useScanStore } from "../scan/store";
 import { useThemeStore } from "../theme/store";
 
 export type Settings = Settings_Serialize;
@@ -48,4 +49,11 @@ export function useSettingsSync() {
     useNodeModulesStore.getState().setMinAgeDays(data.nodeModulesDays);
     useDuplicatesStore.getState().setExtraFolders(data.duplicateFolders);
   }, [data]);
+
+  // Only when the saved level changes, so an unrelated save does not undo the level picked in
+  // the Smart Scan hero.
+  const scanLevel = data?.scanLevel;
+  useEffect(() => {
+    if (scanLevel !== undefined) useScanStore.getState().setLevel(scanLevel);
+  }, [scanLevel]);
 }

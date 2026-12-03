@@ -26,6 +26,7 @@ const DEFAULTS: Settings = {
   checkUpdates: true,
   scheduledScan: "off",
   autoClean: false,
+  scanLevel: "simple",
 };
 
 let saved: Settings[] = [];

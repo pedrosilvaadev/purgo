@@ -8,7 +8,7 @@ use tauri::{AppHandle, Emitter, State};
 use super::{AppState, CommandError};
 use crate::cancel::CancelToken;
 use crate::categories::expand::EnvVars;
-use crate::categories::CatalogError;
+use crate::categories::{CatalogError, ScanLevel};
 use crate::processes::ProcessSnapshot;
 use crate::recycle_bin::SystemRecycleBin;
 use crate::safety::{known_folder_path, KnownFolder};
@@ -35,13 +35,14 @@ pub struct ScanDone {
     pub catalog_errors: Vec<CatalogError>,
 }
 
-/// Scans every category (read-only) and emits `scan://progress` per category and `scan://done`
-/// at the end. Only one scan runs at a time.
+/// Scans the categories included at `level` (read-only) and emits `scan://progress` per category
+/// and `scan://done` at the end. Only one scan runs at a time.
 #[tauri::command]
 #[specta::specta]
 pub async fn scan_categories(
     app: AppHandle,
     state: State<'_, AppState>,
+    level: ScanLevel,
 ) -> Result<Vec<CategoryResult>, CommandError> {
     let cancel = claim_scan_slot(&state)?;
 
@@ -59,6 +60,7 @@ pub async fn scan_categories(
         let processes = ProcessSnapshot::capture();
         categories::scan_categories(
             &catalog,
+            level,
             &env,
             &SystemRecycleBin,
             &processes,

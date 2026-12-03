@@ -17,6 +17,7 @@ import { Dialog } from "./Dialog";
 import { HoldButton } from "./HoldButton";
 import { CheckIcon, ShieldIcon, WarningIcon } from "./icons";
 import { ProgressBar } from "./ProgressBar";
+import { RiskBadge } from "./RiskBadge";
 import { SizeBadge } from "./SizeBadge";
 
 function SimulationNotice() {
@@ -48,10 +49,21 @@ function Confirm({ plan }: { plan: CleanPlan }) {
   const locale = useLocale();
   const permanent = plan.destination === "permanent";
   const items = [...plan.items].sort((a, b) => b.bytes - a.bytes);
+  const hasAdvanced = items.some((i) => i.risk === "advanced");
 
   return (
     <>
       {plan.dryRun && <SimulationNotice />}
+      {/* Advanced warning */}
+      {hasAdvanced && (
+        <p
+          role="alert"
+          className="mb-4 flex items-start gap-2 rounded-control bg-danger-soft px-3 py-2 font-medium text-danger"
+        >
+          <WarningIcon size={16} className="mt-0.5 shrink-0" />
+          {t("confirm.advancedWarning")}
+        </p>
+      )}
       <p className="mb-3">
         {t(permanent ? "confirm.leadPermanent" : "confirm.leadRecycle", {
           size: formatSize(plan.totalBytes, locale),
@@ -64,6 +76,7 @@ function Confirm({ plan }: { plan: CleanPlan }) {
             className="flex items-center gap-3 px-3 py-2"
           >
             <span className="min-w-0 flex-1 truncate">{itemName(t, item)}</span>
+            {item.risk !== null && <RiskBadge risk={item.risk} />}
             <span className="text-[13px] text-muted">{t(`destination.${item.destination}`)}</span>
             <SizeBadge bytes={item.bytes} locale={locale} className="w-20" />
           </li>

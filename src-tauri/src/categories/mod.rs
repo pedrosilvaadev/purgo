@@ -38,6 +38,43 @@ pub enum CleanMode {
     Command,
 }
 
+/// How much care a category deserves. UI and plan metadata only: it never relaxes the
+/// `Authorizer` rules (ADR 0008).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Type)]
+#[serde(rename_all = "lowercase")]
+pub enum Risk {
+    /// Caches the owning app rebuilds on its own.
+    Safe,
+    /// Harmless to delete, but the user may lose something (history, thumbnails, Recycle Bin).
+    Caution,
+    /// Needs administrator rights or runs a command.
+    Advanced,
+}
+
+/// How deep a scan goes: which risk levels are included.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "lowercase")]
+pub enum ScanLevel {
+    /// Safe categories only.
+    #[default]
+    Simple,
+    /// Safe and caution categories.
+    Medium,
+    /// Every category.
+    Complete,
+}
+
+impl ScanLevel {
+    /// Whether a category with this risk is scanned at this level.
+    pub fn includes(self, risk: Risk) -> bool {
+        match self {
+            Self::Simple => risk == Risk::Safe,
+            Self::Medium => risk != Risk::Advanced,
+            Self::Complete => true,
+        }
+    }
+}
+
 /// Catalog entry as written in JSON, before validation.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -57,6 +94,7 @@ struct RawCategory {
     #[serde(default)]
     exclude: Vec<String>,
     auto_safe: bool,
+    risk: Risk,
     #[serde(default)]
     stop_services: Vec<String>,
     #[serde(default)]
@@ -90,6 +128,7 @@ pub struct Category {
     /// File or folder names (wildcards allowed) skipped inside the category.
     pub exclude: Vec<String>,
     pub auto_safe: bool,
+    pub risk: Risk,
     pub stop_services: Vec<String>,
     pub info_command: Vec<String>,
     pub command: Vec<String>,
@@ -238,6 +277,12 @@ fn validate(raw: RawCategory) -> Result<Category, String> {
     if raw.auto_safe && raw.requires_admin {
         return Err("autoSafe categories must not require admin".into());
     }
+    if (raw.requires_admin || raw.mode == CleanMode::Command) && raw.risk != Risk::Advanced {
+        return Err("categories that need admin or run a command must be risk advanced".into());
+    }
+    if raw.auto_safe && raw.risk != Risk::Safe {
+        return Err("autoSafe categories must be risk safe".into());
+    }
     if raw.process_names.iter().any(|p| p.trim().is_empty()) {
         return Err("processNames must not contain empty names".into());
     }
@@ -257,6 +302,7 @@ fn validate(raw: RawCategory) -> Result<Category, String> {
             .map(|h| Duration::from_secs(u64::from(h) * 3600)),
         exclude: raw.exclude,
         auto_safe: raw.auto_safe,
+        risk: raw.risk,
         stop_services: raw.stop_services,
         info_command: raw.info_command,
         command: raw.command,

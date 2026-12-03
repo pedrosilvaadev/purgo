@@ -62,7 +62,8 @@ Categories live in `src-tauri/src/categories/catalog.json`. The full guide will 
 [docs/categories.md](docs/categories.md). In short:
 
 1. Add an entry with `id`, `group`, `nameKey`, `paths`, `mode`, `defaultChecked`,
-   `requiresAdmin`, `processNames` and `autoSafe`.
+   `requiresAdmin`, `processNames`, `autoSafe` and `risk` (`safe`, `caution` or `advanced`; see
+   [ADR 0008](docs/decisions/0008-scan-levels-and-risk.md)).
 2. Add the `nameKey` (and the `noteKey`, if any) to both `src/i18n/pt-BR.json` and
    `src/i18n/en.json`.
 3. Only target caches or temporary data. Set `autoSafe: true` only if the app rebuilds the data

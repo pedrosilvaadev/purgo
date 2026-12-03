@@ -66,12 +66,12 @@ export type ScheduledOutcome =
   | { kind: "cleaned"; bytes: number; report: CleanReport_Serialize };
 
 /**
- * One scheduled run: scans every category and, when auto clean is on, cleans the auto-safe ones
+ * One scheduled run: scans the safe categories (level simple) and, when auto clean is on, cleans the auto-safe ones
  * through the usual plan (so simulation mode, the safety checks and the history all apply).
  * Throws when the scan or cleanup cannot run, for example while the user runs one.
  */
 export async function runScheduledScan(autoClean: boolean): Promise<ScheduledOutcome> {
-  const results = await commands.scanCategories();
+  const results = await commands.scanCategories("simple");
   const bytes = freeableBytes(results);
   if (!autoClean) return { kind: "found", bytes };
 

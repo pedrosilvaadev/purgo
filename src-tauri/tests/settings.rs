@@ -1,5 +1,6 @@
 use std::path::PathBuf;
 
+use purgo_lib::categories::ScanLevel;
 use purgo_lib::settings::{Language, ScanSchedule, Settings, SettingsStore, Theme};
 use tempfile::TempDir;
 
@@ -29,6 +30,7 @@ fn saves_and_loads_every_field() {
         check_updates: false,
         scheduled_scan: ScanSchedule::Monthly,
         auto_clean: true,
+        scan_level: ScanLevel::Complete,
     };
     store.save(&settings).unwrap();
     assert!(store.path().ends_with(r"Purgo\settings.json"));
@@ -54,6 +56,25 @@ fn missing_fields_take_defaults_and_unknown_ones_are_ignored() {
             ..Settings::default()
         }
     );
+}
+
+#[test]
+fn old_file_without_scan_level_loads_as_simple() {
+    let tmp = TempDir::new().unwrap();
+    let store = SettingsStore::for_app_data(tmp.path());
+    std::fs::create_dir_all(store.path().parent().unwrap()).unwrap();
+    std::fs::write(
+        store.path(),
+        r#"{ "language": "en", "scheduledScan": "weekly", "autoClean": true }"#,
+    )
+    .unwrap();
+    let loaded = store.load();
+    assert_eq!(loaded.scan_level, ScanLevel::Simple);
+    assert_eq!(loaded.language, Language::En);
+    assert_eq!(loaded.scheduled_scan, ScanSchedule::Weekly);
+
+    std::fs::write(store.path(), r#"{ "scanLevel": "medium" }"#).unwrap();
+    assert_eq!(store.load().scan_level, ScanLevel::Medium);
 }
 
 #[test]

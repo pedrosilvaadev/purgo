@@ -16,7 +16,7 @@ use specta::Type;
 
 use crate::cancel::CancelToken;
 use crate::categories::expand::{wildcard_match, EnvVars};
-use crate::categories::{Catalog, Category, CleanMode};
+use crate::categories::{Catalog, Category, CleanMode, Risk};
 use crate::processes::ProcessSnapshot;
 use crate::safety::{AuthorizedPath, Authorizer, DeleteContext, Denied};
 use crate::scanner::size::{dir_size, SizeOptions};
@@ -92,6 +92,9 @@ pub struct PlanItemSummary {
     /// For user-picked items, the path being deleted.
     pub path: Option<PathBuf>,
     pub mode: Option<CleanMode>,
+    /// Catalog risk of the category. `None` for user-picked items: the user chose each one
+    /// explicitly, so there is no category level to show.
+    pub risk: Option<Risk>,
     #[specta(type = specta_typescript::Number)]
     pub bytes: u64,
     #[specta(type = specta_typescript::Number)]
@@ -362,6 +365,7 @@ fn plan_category(
         name_key: Some(category.name_key.clone()),
         path: None,
         mode: Some(category.mode),
+        risk: Some(category.risk),
         bytes: targets.iter().map(|t| t.bytes).sum(),
         files: targets.iter().map(|t| t.files).sum(),
         // Caches go straight away: sending them to the Recycle Bin frees no space.
@@ -421,6 +425,7 @@ fn plan_user_item(
         name_key: None,
         path: Some(user_item.path.clone()),
         mode: None,
+        risk: None,
         bytes: targets.iter().map(|t| t.bytes).sum(),
         files: targets.iter().map(|t| t.files).sum(),
         destination,

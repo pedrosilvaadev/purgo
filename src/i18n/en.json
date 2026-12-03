@@ -15,6 +15,22 @@
     "light": "Light",
     "dark": "Dark"
   },
+  "risk": {
+    "safe": "Safe",
+    "caution": "Caution",
+    "advanced": "Advanced"
+  },
+  "level": {
+    "label": "Scan level",
+    "simple": "Simple",
+    "simpleHelp": "Only caches that apps rebuild by themselves.",
+    "medium": "Medium",
+    "mediumHelp": "Adds items worth a look first: dumps, thumbnails, Recycle Bin.",
+    "complete": "Complete",
+    "completeHelp": "Everything, including system folders and Docker. Needs care.",
+    "setting": "Default scan level",
+    "settingHelp": "Level the Smart Scan screen starts with. You can change it before each scan."
+  },
   "group": {
     "system": "System",
     "dev": "Development",
@@ -238,6 +254,7 @@
     "title": "Confirm cleanup",
     "leadPermanent": "{{size}} will be deleted permanently. It cannot be restored from the Recycle Bin.",
     "leadRecycle": "{{size}} will be moved to the Recycle Bin. You can restore it from there.",
+    "advancedWarning": "The selection includes advanced items (system folders or commands). Review them carefully before confirming.",
     "total": "Total",
     "holdHint": "Hold the button for 1.5 s (or Space/Enter). Esc cancels.",
     "holdDelete": "Hold to delete permanently",

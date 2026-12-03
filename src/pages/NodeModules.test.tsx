@@ -64,6 +64,7 @@ beforeEach(() => {
           nameKey: null,
           path: folders[0]?.path,
           mode: null,
+          risk: null,
           bytes: GB,
           files: 40000,
           destination: "permanent",

@@ -4,6 +4,7 @@ import {
   SCAN_PROGRESS_EVENT,
   type CatalogError,
   type CategoryResult_Serialize,
+  type ScanLevel,
   type ScanProgress,
 } from "../../lib/bindings";
 import { commands, errorKind, onEvent, type ErrorKind } from "../../lib/tauri";
@@ -25,19 +26,30 @@ interface ScanState {
   selected: ReadonlySet<string>;
   finishedAt: number | null;
 
-  startScan: () => Promise<void>;
+  /** Level of the next scan. Starts from the saved setting; the Smart Scan hero can change it. */
+  level: ScanLevel;
+  setLevel: (level: ScanLevel) => void;
+  /** Scans at `level`, or at the current `level` when omitted (retry, scan again). */
+  startScan: (level?: ScanLevel) => Promise<void>;
   cancelScan: () => Promise<void>;
   setChecked: (ids: readonly string[], checked: boolean) => void;
 }
 
 /**
- * Categories that start checked. Categories needing admin rights start unchecked unless the
- * app is elevated, and the backend already unchecks categories whose app is running.
+ * Categories that start checked. Advanced categories never do, and neither do those needing
+ * admin rights unless the app is elevated; the backend already unchecks categories whose app is
+ * running.
  */
 export function defaultSelection(results: readonly CategoryResult[], elevated: boolean) {
   return new Set(
     results
-      .filter((r) => r.defaultChecked && (elevated || !r.requiresAdmin) && r.bytes > 0)
+      .filter(
+        (r) =>
+          r.defaultChecked &&
+          r.risk !== "advanced" &&
+          (elevated || !r.requiresAdmin) &&
+          r.bytes > 0,
+      )
       .map((r) => r.id),
   );
 }
@@ -53,9 +65,15 @@ export const useScanStore = create<ScanState>()((set, get) => ({
   selected: new Set(),
   finishedAt: null,
 
-  startScan: async () => {
+  level: "simple",
+  setLevel: (level) => {
+    set({ level });
+  },
+
+  startScan: async (level) => {
     if (get().status === "scanning") return;
-    set({ status: "scanning", progress: {}, done: 0, total: 0, error: null });
+    const scanLevel = level ?? get().level;
+    set({ level: scanLevel, status: "scanning", progress: {}, done: 0, total: 0, error: null });
 
     const unlisten = await Promise.all([
       onEvent(SCAN_PROGRESS_EVENT, (p) => {
@@ -71,7 +89,9 @@ export const useScanStore = create<ScanState>()((set, get) => ({
     ]);
 
     try {
-      const results = [...(await commands.scanCategories())].sort((a, b) => b.bytes - a.bytes);
+      const results = [...(await commands.scanCategories(scanLevel))].sort(
+        (a, b) => b.bytes - a.bytes,
+      );
       // Admin-only categories start checked only when the app already runs elevated.
       const elevated = await commands.isElevated().catch(() => false);
       set({

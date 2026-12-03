@@ -15,6 +15,22 @@
     "light": "Claro",
     "dark": "Escuro"
   },
+  "risk": {
+    "safe": "Seguro",
+    "caution": "Cuidado",
+    "advanced": "Avançado"
+  },
+  "level": {
+    "label": "Nível da análise",
+    "simple": "Simples",
+    "simpleHelp": "Só caches que os apps recriam sozinhos.",
+    "medium": "Médio",
+    "mediumHelp": "Inclui itens que merecem uma olhada antes: dumps, miniaturas, Lixeira.",
+    "complete": "Completo",
+    "completeHelp": "Tudo, inclusive pastas do sistema e Docker. Exige cuidado.",
+    "setting": "Nível padrão da análise",
+    "settingHelp": "Nível com que a tela Varredura Inteligente começa. Dá para mudar antes de cada análise."
+  },
   "group": {
     "system": "Sistema",
     "dev": "Desenvolvimento",
@@ -238,6 +254,7 @@
     "title": "Confirmar limpeza",
     "leadPermanent": "{{size}} serão apagados de vez. Não dá para recuperar pela Lixeira.",
     "leadRecycle": "{{size}} serão enviados para a Lixeira. Você pode restaurar por lá.",
+    "advancedWarning": "A seleção inclui itens avançados (pastas do sistema ou comandos). Revise com atenção antes de confirmar.",
     "total": "Total",
     "holdHint": "Segure o botão por 1,5 s (ou Espaço/Enter). Esc cancela.",
     "holdDelete": "Segure para apagar de vez",

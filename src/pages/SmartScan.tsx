@@ -1,9 +1,18 @@
 import { useTranslation } from "react-i18next";
-import { Button, Card, EmptyState, ProgressBar, SizeBadge, Skeleton } from "../components";
+import {
+  Button,
+  Card,
+  EmptyState,
+  ProgressBar,
+  RiskBadge,
+  SizeBadge,
+  Skeleton,
+} from "../components";
 import { ChevronRightIcon, SparkleIcon, WarningIcon } from "../components/icons";
 import { MAIN_CHANNELS } from "../features/navigation/channels";
 import { useNavigation } from "../features/navigation/store";
-import { CATALOG, GROUPS } from "../features/scan/catalog";
+import { CATALOG, GROUPS, levelIncludes } from "../features/scan/catalog";
+import { ScanLevelPicker } from "../components/ScanLevelPicker";
 import { SelectionFooter } from "../components/SelectionFooter";
 import { useCleanStore } from "../features/clean/store";
 import { useScanStore, type CategoryResult } from "../features/scan/store";
@@ -14,6 +23,8 @@ import { formatSize, ratio } from "../lib/format";
 function Hero() {
   const { t } = useTranslation();
   const startScan = useScanStore((s) => s.startScan);
+  const level = useScanStore((s) => s.level);
+  const setLevel = useScanStore((s) => s.setLevel);
   return (
     <div className="flex flex-col items-center gap-4 px-6 py-16 text-center">
       <span className="grid size-16 place-items-center rounded-full bg-accent-soft text-accent">
@@ -21,11 +32,12 @@ function Hero() {
       </span>
       <h2 className="font-display text-2xl font-semibold">{t("smartScan.heroTitle")}</h2>
       <p className="max-w-lg text-muted">{t("smartScan.heroDescription")}</p>
+      <ScanLevelPicker value={level} onChange={setLevel} />
       <Button
         variant="primary"
         size="lg"
         className="mt-2 min-w-48"
-        onClick={() => void startScan()}
+        onClick={() => void startScan(level)}
       >
         {t("smartScan.analyze")}
       </Button>
@@ -36,7 +48,8 @@ function Hero() {
 function Scanning() {
   const { t } = useTranslation();
   const locale = useLocale();
-  const { progress, done, total, cancelScan } = useScanStore();
+  const { progress, done, total, cancelScan, level } = useScanStore();
+  const entries = CATALOG.filter((c) => levelIncludes(level, c.risk));
   const found = Object.values(progress).reduce((sum, p) => sum + p.bytes, 0);
 
   return (
@@ -45,7 +58,7 @@ function Scanning() {
         <div className="min-w-0">
           <p className="text-[15px] font-semibold">{t("smartScan.scanning")}</p>
           <p className="text-muted" aria-live="polite">
-            {t("smartScan.progress", { done, total: total || CATALOG.length })}
+            {t("smartScan.progress", { done, total: total || entries.length })}
             {" · "}
             {t("smartScan.foundSoFar", { size: formatSize(found, locale) })}
           </p>
@@ -54,7 +67,7 @@ function Scanning() {
       </div>
       <ProgressBar label={t("smartScan.scanning")} value={ratio(done, total)} />
       <ul className="grid grid-cols-2 gap-x-6 gap-y-1.5">
-        {CATALOG.map((entry) => {
+        {entries.map((entry) => {
           const p = progress[entry.id];
           return (
             <li key={entry.id} className="flex items-center justify-between gap-3">
@@ -96,8 +109,9 @@ function GroupCard({ group, results }: { group: Group; results: CategoryResult[]
       </div>
       <ul className="mt-3 flex flex-1 flex-col gap-1 text-[13px]">
         {inGroup.slice(0, 3).map((r) => (
-          <li key={r.id} className="flex justify-between gap-3">
+          <li key={r.id} className="flex items-center justify-between gap-3">
             <span className="truncate text-muted">{t(dataKey(r.nameKey))}</span>
+            <RiskBadge risk={r.risk} className="ml-auto shrink-0" />
             <SizeBadge bytes={r.bytes} locale={locale} tone="muted" />
           </li>
         ))}

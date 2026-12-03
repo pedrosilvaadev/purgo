@@ -7,6 +7,7 @@ import { createQueryClient } from "../app/providers";
 import { useDuplicatesStore } from "../features/duplicates/store";
 import { useLargeFilesStore } from "../features/largeFiles/store";
 import { useNodeModulesStore } from "../features/nodeModules/store";
+import { useScanStore } from "../features/scan/store";
 import { useThemeStore } from "../features/theme/store";
 import { useLanguageStore } from "../i18n";
 
@@ -44,6 +45,7 @@ function currentSettings(): unknown {
     checkUpdates: true,
     scheduledScan: "off",
     autoClean: false,
+    scanLevel: useScanStore.getState().level,
   };
 }
 

@@ -7,7 +7,7 @@ use std::time::Instant;
 
 use purgo_lib::cancel::CancelToken;
 use purgo_lib::categories::expand::EnvVars;
-use purgo_lib::categories::Catalog;
+use purgo_lib::categories::{Catalog, ScanLevel};
 use purgo_lib::processes::ProcessSnapshot;
 use purgo_lib::recycle_bin::SystemRecycleBin;
 use purgo_lib::scanner::categories::scan_categories;
@@ -19,6 +19,7 @@ fn main() -> anyhow::Result<()> {
     let started = Instant::now();
     let results = scan_categories(
         &catalog,
+        ScanLevel::Complete,
         &env,
         &SystemRecycleBin,
         &ProcessSnapshot::capture(),
