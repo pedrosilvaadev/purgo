@@ -1,7 +1,9 @@
 {
   "app": {
-    "name": "Purgo",
-    "tagline": "Limpeza de disco segura e transparente"
+    "name": "Purgo"
+  },
+  "a11y": {
+    "skipToContent": "Pular para o conteúdo"
   },
   "language": {
     "label": "Idioma",
@@ -25,7 +27,7 @@
     "simple": "Simples",
     "simpleHelp": "Só caches que os apps recriam sozinhos.",
     "medium": "Médio",
-    "mediumHelp": "Inclui itens que merecem uma olhada antes: dumps, miniaturas, Lixeira.",
+    "mediumHelp": "Inclui itens que merecem uma olhada antes: despejos de memória, miniaturas, Lixeira.",
     "complete": "Completo",
     "completeHelp": "Tudo, inclusive pastas do sistema e Docker. Exige cuidado.",
     "setting": "Nível padrão da análise",
@@ -190,7 +192,7 @@
     "appearance": "Aparência",
     "cleaning": "Limpeza",
     "tools": "Ferramentas",
-    "app": "Aplicativo",
+    "app": "App",
     "verboseLog": "Log detalhado",
     "verboseLogHelp": "Grava no histórico cada arquivo apagado, não só os totais.",
     "largeFilesMin": "Tamanho mínimo de arquivo grande",
@@ -235,13 +237,13 @@
     "sortBy": "Ordenar por {{column}}",
     "sortedAsc": "{{column}}, ordem crescente",
     "sortedDesc": "{{column}}, ordem decrescente",
-    "selectAll": "Selecionar todas",
+    "selectAll": "Selecionar tudo",
     "name": "Nome",
     "size": "Tamanho",
     "showInExplorer": "Mostrar no Explorador",
     "showInExplorerFor": "Mostrar {{name}} no Explorador",
     "notScannedTitle": "Ainda não analisado",
-    "notScannedDescription": "Rode a análise para ver quanto cada categoria ocupa. Nada é apagado.",
+    "notScannedDescription": "Faça a análise para ver quanto cada categoria ocupa. Nada é apagado.",
     "emptyTitle": "Nada para limpar aqui",
     "emptyDescription": "Nenhuma categoria deste grupo tem arquivos para remover agora."
   },
@@ -282,8 +284,8 @@
     "running": "{{size}} liberados até agora",
     "progress": "Progresso da limpeza",
     "step": {
-      "deleting": "Excluindo: {{name}}",
-      "deletingGeneric": "Excluindo arquivos…",
+      "deleting": "Apagando: {{name}}",
+      "deletingGeneric": "Apagando arquivos…",
       "emptyingBin": "Esvaziando a Lixeira…",
       "runningCommand": "Executando um comando de limpeza: {{name}}",
       "stoppingService": "Parando um serviço para liberar os arquivos…"
@@ -378,7 +380,7 @@
     "warning": "Esvaziar apaga esses itens para sempre: eles não poderão mais ser restaurados.",
     "emptyTitle": "A Lixeira está vazia",
     "emptyDescription": "Não há nada para esvaziar agora.",
-    "empty": "Esvaziar Lixeira"
+    "empty": "Esvaziar a Lixeira"
   },
   "startup": {
     "loading": "Lendo os itens de inicialização…",
@@ -406,7 +408,7 @@
   },
   "tray": {
     "open": "Abrir Purgo",
-    "scan": "Varrer agora",
+    "scan": "Analisar agora",
     "quit": "Sair"
   },
   "schedule": {

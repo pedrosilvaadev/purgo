@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { open } from "@tauri-apps/plugin-dialog";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Card, Checkbox } from "../components";
 import { FolderIcon } from "../components/icons";
@@ -54,18 +54,21 @@ function ThemeSetting({ save }: { save: Save }) {
 
 function Select<T extends string | number>({
   label,
+  description,
   value,
   options,
   format,
   onChange,
 }: {
   label: string;
+  description?: string;
   value: T;
   options: readonly T[];
   format: (option: T) => string;
   onChange: (value: T) => void;
 }) {
   const id = useId();
+  const descriptionId = useId();
   return (
     <div className="flex flex-col gap-2">
       <label htmlFor={id} className="font-semibold">
@@ -73,12 +76,13 @@ function Select<T extends string | number>({
       </label>
       <select
         id={id}
+        aria-describedby={description === undefined ? undefined : descriptionId}
         value={value}
         onChange={(e) => {
           const picked = options.find((o) => String(o) === e.target.value);
           if (picked !== undefined) onChange(picked);
         }}
-        className="h-9 w-72 rounded-control border border-line bg-surface px-2"
+        className="h-9 w-72 rounded-control border border-control bg-surface px-2"
       >
         {options.map((option) => (
           <option key={option} value={option}>
@@ -86,6 +90,11 @@ function Select<T extends string | number>({
           </option>
         ))}
       </select>
+      {description !== undefined && (
+        <p id={descriptionId} className="text-muted">
+          {description}
+        </p>
+      )}
     </div>
   );
 }
@@ -111,6 +120,7 @@ function LanguageSetting({ save }: { save: Save }) {
 
 function DryRunSetting() {
   const { t } = useTranslation();
+  const descriptionId = useId();
   const client = useQueryClient();
   const { data } = useQuery({ queryKey: queryKeys.dryRun, queryFn: () => commands.getDryRun() });
   const mutation = useMutation({
@@ -126,12 +136,13 @@ function DryRunSetting() {
       <Checkbox
         checked={data?.enabled ?? false}
         disabled={data === undefined || data.forcedByCli || mutation.isPending}
+        aria-describedby={descriptionId}
         onCheckedChange={(enabled) => {
           mutation.mutate(enabled);
         }}
         label={<span className="font-semibold">{t("dryRun.setting")}</span>}
       />
-      <p className="pl-6 text-muted">
+      <p id={descriptionId} className="pl-6 text-muted">
         {data?.forcedByCli ? t("dryRun.forced") : t("dryRun.description")}
       </p>
     </div>
@@ -149,26 +160,66 @@ function Toggle({
   description: string;
   onChange: (checked: boolean) => void;
 }) {
+  const descriptionId = useId();
   return (
     <div className="flex flex-col gap-1">
       <Checkbox
         checked={checked}
+        aria-describedby={descriptionId}
         onCheckedChange={onChange}
         label={<span className="font-semibold">{label}</span>}
       />
-      <p className="pl-6 text-muted">{description}</p>
+      <p id={descriptionId} className="pl-6 text-muted">
+        {description}
+      </p>
+    </div>
+  );
+}
+
+function AutoClean({
+  checked,
+  disabled,
+  save,
+}: {
+  checked: boolean;
+  disabled: boolean;
+  save: Save;
+}) {
+  const { t } = useTranslation();
+  const descriptionId = useId();
+  return (
+    <div className="flex flex-col gap-1">
+      <Checkbox
+        checked={checked}
+        disabled={disabled}
+        aria-describedby={descriptionId}
+        onCheckedChange={(autoClean) => {
+          save({ autoClean });
+        }}
+        label={<span className="font-semibold">{t("schedule.autoClean")}</span>}
+      />
+      <p id={descriptionId} className="pl-6 text-muted">
+        {t("schedule.autoCleanHelp")}
+      </p>
     </div>
   );
 }
 
 function DuplicateFolders({ folders, save }: { folders: string[]; save: Save }) {
   const { t } = useTranslation();
+  const helpId = useId();
   return (
     <div className="flex flex-col gap-2">
       <p className="font-semibold">{t("settings.duplicateFolders")}</p>
-      <p className="text-muted">{t("settings.duplicateFoldersHelp")}</p>
+      <p id={helpId} className="text-muted">
+        {t("settings.duplicateFoldersHelp")}
+      </p>
       {folders.length > 0 && (
-        <ul aria-label={t("settings.duplicateFolders")} className="flex flex-col gap-1">
+        <ul
+          aria-label={t("settings.duplicateFolders")}
+          aria-describedby={helpId}
+          className="flex flex-col gap-1"
+        >
           {folders.map((folder) => (
             <li key={folder} className="flex items-center gap-2">
               <FolderIcon size={16} className="shrink-0 text-muted" />
@@ -236,9 +287,21 @@ function CheckNow() {
 function Reset({ onReset, busy }: { onReset: () => void; busy: boolean }) {
   const { t } = useTranslation();
   const [asking, setAsking] = useState(false);
+  const resetButton = useRef<HTMLButtonElement>(null);
+  const cancelButton = useRef<HTMLButtonElement>(null);
+  const wasAsking = useRef(false);
+
+  // The button that was pressed disappears: move focus to the safe choice, and back afterwards.
+  useEffect(() => {
+    if (asking) cancelButton.current?.focus();
+    else if (wasAsking.current) resetButton.current?.focus();
+    wasAsking.current = asking;
+  }, [asking]);
+
   if (!asking) {
     return (
       <Button
+        ref={resetButton}
         onClick={() => {
           setAsking(true);
         }}
@@ -265,6 +328,7 @@ function Reset({ onReset, busy }: { onReset: () => void; busy: boolean }) {
         {t("settings.resetYes")}
       </Button>
       <Button
+        ref={cancelButton}
         onClick={() => {
           setAsking(false);
         }}
@@ -336,45 +400,35 @@ export function Settings() {
                 }}
               />
               <DuplicateFolders folders={data.duplicateFolders} save={save} />
-              <div className="flex flex-col gap-1">
-                <Select
-                  label={t("level.setting")}
-                  value={data.scanLevel}
-                  options={SCAN_LEVELS}
-                  format={(level) => t(`level.${level}`)}
-                  onChange={(scanLevel) => {
-                    save({ scanLevel });
-                  }}
-                />
-                <p className="text-muted">{t("level.settingHelp")}</p>
-              </div>
+              <Select
+                label={t("level.setting")}
+                description={t("level.settingHelp")}
+                value={data.scanLevel}
+                options={SCAN_LEVELS}
+                format={(level) => t(`level.${level}`)}
+                onChange={(scanLevel) => {
+                  save({ scanLevel });
+                }}
+              />
             </div>
           </Card>
           <Card title={t("schedule.label")}>
             <div className="flex flex-col gap-6">
-              <div className="flex flex-col gap-1">
-                <Select
-                  label={t("schedule.label")}
-                  value={data.scheduledScan}
-                  options={SCHEDULES}
-                  format={(s) => t(`schedule.${s}`)}
-                  onChange={(scheduledScan) => {
-                    save({ scheduledScan });
-                  }}
-                />
-                <p className="text-muted">{t("schedule.help")}</p>
-              </div>
-              <div className="flex flex-col gap-1">
-                <Checkbox
-                  checked={data.autoClean}
-                  disabled={data.scheduledScan === "off"}
-                  onCheckedChange={(autoClean) => {
-                    save({ autoClean });
-                  }}
-                  label={<span className="font-semibold">{t("schedule.autoClean")}</span>}
-                />
-                <p className="pl-6 text-muted">{t("schedule.autoCleanHelp")}</p>
-              </div>
+              <Select
+                label={t("schedule.label")}
+                description={t("schedule.help")}
+                value={data.scheduledScan}
+                options={SCHEDULES}
+                format={(s) => t(`schedule.${s}`)}
+                onChange={(scheduledScan) => {
+                  save({ scheduledScan });
+                }}
+              />
+              <AutoClean
+                checked={data.autoClean}
+                disabled={data.scheduledScan === "off"}
+                save={save}
+              />
             </div>
           </Card>
           <Card title={t("settings.app")}>

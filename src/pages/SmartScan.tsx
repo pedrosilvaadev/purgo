@@ -67,7 +67,7 @@ function Scanning() {
       <div className="flex items-center justify-between gap-4">
         <div className="min-w-0">
           <p className="text-[15px] font-semibold">{t("smartScan.scanning")}</p>
-          <p className="text-muted" aria-live="polite">
+          <p className="text-muted" role="status">
             {t("smartScan.progress", { done, total: total || entries.length })}
             {" · "}
             {t("smartScan.foundSoFar", { size: formatSize(found, locale) })}
@@ -112,7 +112,7 @@ function GroupCard({ group, results }: { group: Group; results: CategoryResult[]
           {icon}
         </span>
         <div className="min-w-0 flex-1">
-          <h3 className="font-semibold">{t(`group.${group}`)}</h3>
+          <h2 className="font-semibold">{t(`group.${group}`)}</h2>
           <p className="text-muted">{t("smartScan.categoriesFound", { count: inGroup.length })}</p>
         </div>
         <SizeBadge bytes={bytes} locale={locale} tone="strong" className="text-lg" />

@@ -142,8 +142,8 @@ export function SpaceLens() {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-6 py-3">
         <RootPicker />
         {status === "loading" && (
-          <span className="flex items-center gap-3" aria-live="polite">
-            {t("spaceLens.loading")}
+          <span className="flex items-center gap-3">
+            <span role="status">{t("spaceLens.loading")}</span>
             <Button size="sm" onClick={() => void cancel()}>
               {t("common.cancel")}
             </Button>

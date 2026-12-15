@@ -60,7 +60,7 @@ function Scanning() {
   const { progress, cancel } = useLargeFilesStore();
   return (
     <div className="flex flex-col items-center gap-4 p-12 text-center" aria-busy="true">
-      <p aria-live="polite">
+      <p role="status">
         {t("largeFiles.scanning", {
           files: formatCount(progress?.scannedFiles ?? 0, locale),
           count: progress?.matched ?? 0,

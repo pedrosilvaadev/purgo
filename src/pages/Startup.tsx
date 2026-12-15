@@ -41,7 +41,7 @@ function Switch({
       }}
       className={cx(
         "relative h-5 w-9 shrink-0 rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50",
-        checked ? "bg-accent" : "bg-line",
+        checked ? "bg-accent" : "bg-muted",
       )}
     >
       <span
@@ -132,7 +132,11 @@ export function Startup() {
     );
   }
   if (list.data === undefined) {
-    return <p className="p-12 text-center text-muted">{t("startup.loading")}</p>;
+    return (
+      <p role="status" className="p-12 text-center text-muted">
+        {t("startup.loading")}
+      </p>
+    );
   }
   const items = list.data;
   if (items.length === 0) {

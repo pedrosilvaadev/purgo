@@ -1,7 +1,9 @@
 {
   "app": {
-    "name": "Purgo",
-    "tagline": "Safe, transparent disk cleanup"
+    "name": "Purgo"
+  },
+  "a11y": {
+    "skipToContent": "Skip to content"
   },
   "language": {
     "label": "Language",

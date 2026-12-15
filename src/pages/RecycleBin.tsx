@@ -35,7 +35,11 @@ export function RecycleBin() {
     );
   }
   if (usage.data === undefined) {
-    return <p className="p-12 text-center text-muted">{t("recycleBinPage.loading")}</p>;
+    return (
+      <p role="status" className="p-12 text-center text-muted">
+        {t("recycleBinPage.loading")}
+      </p>
+    );
   }
 
   const { bytes, items } = usage.data;

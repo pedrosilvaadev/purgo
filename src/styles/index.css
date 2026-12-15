@@ -17,12 +17,14 @@
   --lw-surface: #ffffff;
   --lw-surface-2: #e8eef6;
   --lw-line: rgb(15 60 120 / 0.16);
+  /* Border of form controls (selects): 3:1 against the surface, unlike the decorative --lw-line. */
+  --lw-control: rgb(15 60 120 / 0.58);
   --lw-text: #0f172a;
   --lw-muted: #4a586c;
-  --lw-accent: #0e7490;
-  --lw-accent-hover: #0c6178;
+  --lw-accent: #0d6b83;
+  --lw-accent-hover: #0b5a6f;
   --lw-accent-2: #6d28d9;
-  --lw-accent-soft: rgb(14 116 144 / 0.1);
+  --lw-accent-soft: rgb(13 107 131 / 0.1);
   --lw-on-accent: #ffffff;
   --lw-danger: #b3261e;
   --lw-danger-hover: #96201a;
@@ -31,8 +33,8 @@
   --lw-warning: #8a5300;
   --lw-warning-soft: rgb(217 140 6 / 0.16);
   --lw-focus: #4338ca;
-  --lw-grad: linear-gradient(135deg, #0e7490 0%, #4f46e5 100%);
-  --lw-grad-text: linear-gradient(135deg, #0e7490 0%, #6d28d9 100%);
+  --lw-grad: linear-gradient(135deg, #0d6b83 0%, #4f46e5 100%);
+  --lw-grad-text: linear-gradient(135deg, #0d6b83 0%, #6d28d9 100%);
   --lw-glow: 0 4px 14px rgb(14 116 144 / 0.22);
   --lw-glow-color: rgb(14 116 144 / 0.35);
   --lw-shadow: 0 1px 2px rgb(15 40 90 / 0.06), 0 6px 20px rgb(14 116 144 / 0.08);
@@ -57,6 +59,7 @@
   --lw-surface: #0d1526;
   --lw-surface-2: #16203a;
   --lw-line: rgb(110 200 255 / 0.16);
+  --lw-control: rgb(110 200 255 / 0.5);
   --lw-text: #e6edf7;
   --lw-muted: #9aa9c0;
   --lw-accent: #22d3ee;
@@ -97,6 +100,7 @@
   --color-surface: var(--lw-surface);
   --color-surface-2: var(--lw-surface-2);
   --color-line: var(--lw-line);
+  --color-control: var(--lw-control);
   --color-text: var(--lw-text);
   --color-muted: var(--lw-muted);
   --color-accent: var(--lw-accent);
@@ -221,10 +225,20 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+    /* One iteration, not 0.01 ms in a loop: an infinite 0.01 ms animation would flicker. The hold
+     * button's fill is the only transition that carries information (how long to keep holding),
+     * so it opts out with data-essential-motion. */
     *,
     *::before,
     *::after {
       animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+    }
+
+    *:not([data-essential-motion]),
+    *:not([data-essential-motion])::before,
+    *:not([data-essential-motion])::after {
       transition-duration: 0.01ms !important;
     }
   }

@@ -113,7 +113,7 @@ export function NodeModules() {
       <Toolbar />
       {status === "scanning" && (
         <div className="flex flex-col items-center gap-4 p-12 text-center" aria-busy="true">
-          <p aria-live="polite">{t("nodeModules.scanning", { count: progress?.found ?? 0 })}</p>
+          <p role="status">{t("nodeModules.scanning", { count: progress?.found ?? 0 })}</p>
           <Button onClick={() => void cancel()}>{t("common.cancel")}</Button>
         </div>
       )}

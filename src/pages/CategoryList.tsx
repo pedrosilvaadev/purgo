@@ -68,7 +68,7 @@ function Loading() {
   const { t } = useTranslation();
   return (
     <div className="flex flex-col gap-3 p-6" aria-busy="true">
-      <p className="sr-only" aria-live="polite">
+      <p className="sr-only" role="status">
         {t("smartScan.scanning")}
       </p>
       {Array.from({ length: 6 }, (_, i) => (

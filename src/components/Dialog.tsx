@@ -21,6 +21,15 @@ export function Dialog({ title, children, footer, onDismiss }: DialogProps) {
     dismiss.current = onDismiss;
   }, [onDismiss]);
 
+  // The focused control can vanish when the dialog changes phase (confirm, cleaning, result):
+  // bring focus back inside instead of leaving it on the page behind.
+  useEffect(() => {
+    const root = panel.current;
+    if (root && document.activeElement === document.body) {
+      (root.querySelector<HTMLElement>(FOCUSABLE) ?? root).focus();
+    }
+  });
+
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     const first = panel.current?.querySelector<HTMLElement>(FOCUSABLE);
@@ -41,6 +50,11 @@ export function Dialog({ title, children, footer, onDismiss }: DialogProps) {
       const head = focusable[0];
       const tail = focusable[focusable.length - 1];
       if (!head || !tail) return;
+      if (!root.contains(document.activeElement)) {
+        event.preventDefault();
+        (event.shiftKey ? tail : head).focus();
+        return;
+      }
       if (event.shiftKey && document.activeElement === head) {
         event.preventDefault();
         tail.focus();

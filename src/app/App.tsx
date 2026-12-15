@@ -59,6 +59,17 @@ export function Shell() {
 
   return (
     <div className="flex h-full">
+      {/* Skip link */}
+      <a
+        href="#main-content"
+        onClick={(event) => {
+          event.preventDefault();
+          document.getElementById("main-content")?.focus();
+        }}
+        className="sr-only rounded-control border border-line bg-surface px-3 py-2 font-medium text-text focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"
+      >
+        {t("a11y.skipToContent")}
+      </a>
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <UpdateBanner />
@@ -69,7 +80,7 @@ export function Shell() {
             <DiskHeader />
           </div>
         </header>
-        <main className="min-h-0 flex-1 overflow-auto">
+        <main id="main-content" tabIndex={-1} className="min-h-0 flex-1 overflow-auto outline-none">
           <Page channel={channel} />
         </main>
         <CleanDialog />

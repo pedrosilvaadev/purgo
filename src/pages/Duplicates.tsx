@@ -24,7 +24,7 @@ function Group({ group }: { group: DuplicateGroup }) {
     <li className="glass rounded-card border border-line">
       <div className="flex items-center gap-3 border-b border-line px-4 py-2">
         <CopyIcon size={16} className="text-muted" />
-        <h3 className="min-w-0 flex-1 truncate font-semibold">{title}</h3>
+        <h2 className="min-w-0 flex-1 truncate font-semibold">{title}</h2>
         <span className="text-[13px] text-muted">
           {t("duplicates.copies", {
             count: group.files.length,
@@ -161,7 +161,7 @@ export function Duplicates() {
       </div>
       {status === "scanning" && (
         <div className="flex flex-col items-center gap-4 p-12 text-center" aria-busy="true">
-          <p aria-live="polite">
+          <p role="status">
             {hashing
               ? t("duplicates.hashing", {
                   percent: Math.round(ratio(progress.done, progress.total) * 100),

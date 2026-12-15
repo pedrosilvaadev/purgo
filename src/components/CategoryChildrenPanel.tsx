@@ -49,7 +49,7 @@ export function CategoryChildrenPanel({
   if (state === undefined || state.status === "loading") {
     return (
       <div className="flex flex-col gap-2 pt-2" aria-busy="true">
-        <p className="sr-only" aria-live="polite">
+        <p className="sr-only" role="status">
           {t("children.loading")}
         </p>
         {Array.from({ length: 3 }, (_, i) => (

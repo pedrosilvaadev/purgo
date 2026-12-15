@@ -93,6 +93,7 @@ export function HoldButton({ children, hint, onComplete, disabled, className }: 
         <span
           aria-hidden="true"
           data-testid="hold-progress"
+          data-essential-motion=""
           className="absolute inset-y-0 left-0 -z-10 bg-danger-hover"
           style={{
             width: holding ? "100%" : "0%",
