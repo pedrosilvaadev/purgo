@@ -186,6 +186,17 @@ fn every_embedded_category_has_a_consistent_risk() {
     assert_eq!(catalog.get("windows-update").unwrap().risk, Risk::Advanced);
 }
 
+/// Cleaning shader caches makes games stutter while shaders compile again (ADR 0010).
+#[test]
+fn shader_cache_is_caution_and_never_auto_cleaned() {
+    let catalog = Catalog::embedded();
+    let shader = catalog.get("shader-cache").unwrap();
+    assert_eq!(shader.risk, Risk::Caution);
+    assert!(!shader.auto_safe);
+    assert!(!shader.default_checked);
+    assert!(shader.note_key.is_some());
+}
+
 #[test]
 fn risk_is_required_and_checked_against_other_fields() {
     let ok = Catalog::from_json(&entry(

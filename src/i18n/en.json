@@ -60,7 +60,8 @@
       "note": "Explorer rebuilds thumbnails when you open the folders again."
     },
     "shaderCache": {
-      "name": "Shader cache (DirectX, NVIDIA, AMD)"
+      "name": "Shader cache (DirectX, NVIDIA, AMD)",
+      "note": "Games may stutter in the first match while shaders compile again."
     },
     "inetCache": {
       "name": "Windows internet cache"

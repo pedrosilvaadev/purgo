@@ -60,7 +60,8 @@
       "note": "O Explorador recria as miniaturas quando você abrir as pastas de novo."
     },
     "shaderCache": {
-      "name": "Cache de shaders (DirectX, NVIDIA, AMD)"
+      "name": "Cache de shaders (DirectX, NVIDIA, AMD)",
+      "note": "Os jogos podem travar na primeira partida enquanto os shaders são compilados de novo."
     },
     "inetCache": {
       "name": "Cache da internet do Windows"
