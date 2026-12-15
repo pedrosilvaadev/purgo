@@ -5,6 +5,7 @@
 
 use std::fs::{self, Metadata};
 use std::path::Path;
+use std::sync::OnceLock;
 use std::time::{Duration, SystemTime};
 
 use rayon::prelude::*;
@@ -48,6 +49,38 @@ impl SizeResult {
     }
 }
 
+/// Environment variable that overrides the size of the I/O pool (used by benchmarks).
+pub const IO_THREADS_VAR: &str = "PURGO_IO_THREADS";
+/// The I/O pool has this many threads per logical core unless overridden (see ADR 0011).
+const IO_THREADS_PER_CORE: usize = 4;
+const MAX_IO_THREADS: usize = 128;
+
+/// Number of threads of the directory walk pool.
+pub fn io_threads() -> usize {
+    let cores = std::thread::available_parallelism().map_or(4, std::num::NonZero::get);
+    std::env::var(IO_THREADS_VAR)
+        .ok()
+        .and_then(|v| v.trim().parse::<usize>().ok())
+        .filter(|n| *n > 0)
+        .unwrap_or(cores * IO_THREADS_PER_CORE)
+        .min(MAX_IO_THREADS)
+}
+
+/// Dedicated pool for directory enumeration. Enumerating a directory blocks on the disk, so on a
+/// cold cache a pool sized for the CPU leaves the SSD queue almost empty. `None` if the pool
+/// could not be built; callers then use the global pool.
+fn io_pool() -> Option<&'static rayon::ThreadPool> {
+    static POOL: OnceLock<Option<rayon::ThreadPool>> = OnceLock::new();
+    POOL.get_or_init(|| {
+        rayon::ThreadPoolBuilder::new()
+            .num_threads(io_threads())
+            .thread_name(|i| format!("purgo-io-{i}"))
+            .build()
+            .ok()
+    })
+    .as_ref()
+}
+
 /// Measures a file or directory tree.
 ///
 /// Returns an error if `path` itself cannot be read, is a reparse point, or if the scan is
@@ -70,7 +103,10 @@ pub fn dir_size(
         .and_then(|age| SystemTime::now().checked_sub(age));
 
     let result = if meta.is_dir() {
-        walk(path, cutoff, &opts.exclude, cancel)
+        match io_pool() {
+            Some(pool) => pool.install(|| walk(path, cutoff, &opts.exclude, cancel)),
+            None => walk(path, cutoff, &opts.exclude, cancel),
+        }
     } else {
         let mut single = SizeResult::default();
         count_file(&meta, cutoff, &mut single);

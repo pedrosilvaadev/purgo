@@ -140,6 +140,35 @@ fn cancelled_scan_returns_cancelled() {
 }
 
 #[test]
+fn cancelling_a_running_scan_returns_within_a_second() {
+    let tmp = TempDir::new().unwrap();
+    for d in 0..60 {
+        for f in 0..50 {
+            write_file(&tmp.path().join(format!("{d}/{f}.bin")), 1);
+        }
+    }
+    let cancel = CancelToken::new();
+    let canceller = cancel.clone();
+    let cancelled_at = std::sync::Arc::new(std::sync::Mutex::new(None));
+    let slot = cancelled_at.clone();
+    let handle = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(2));
+        *slot.lock().unwrap() = Some(std::time::Instant::now());
+        canceller.cancel();
+    });
+
+    // The walk may finish before the cancellation lands; either outcome is fine. What matters is
+    // that it never keeps running for a second after `cancel()`.
+    let outcome = dir_size(tmp.path(), &SizeOptions::default(), &cancel);
+    let returned_at = std::time::Instant::now();
+    handle.join().unwrap();
+    if let Some(at) = *cancelled_at.lock().unwrap() {
+        assert!(returned_at.saturating_duration_since(at) < Duration::from_secs(1));
+    }
+    assert!(matches!(outcome, Ok(_) | Err(ScanError::Cancelled)));
+}
+
+#[test]
 fn honours_exclude_patterns_at_any_depth() {
     let tmp = TempDir::new().unwrap();
     write_file(&tmp.path().join("keep.bin"), 10);
