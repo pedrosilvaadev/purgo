@@ -1,6 +1,6 @@
 # Purgo Gaming — Discovery e planejamento técnico
 
-- Status: rascunho para discussão (nada implementado)
+- Status: aprovado (decisões na ADR 0009; nada implementado)
 - Data: 2026-12-15
 - Escopo: Game Boost e Network Boost
 

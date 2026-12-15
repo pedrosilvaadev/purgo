@@ -58,6 +58,10 @@ Sensor de Armazenamento) não enxergam a maior parte disso.
   pode ser desligada.
 - Conta de usuário ou licença paga.
 
+Depois da v0.1.0, o módulo de jogos (seção 12) revisa os dois primeiros itens só para ele, com as
+regras da ADR 0009: entra apenas o que for medido ou for diagnóstico, e as sondas de rede são
+explícitas e desligáveis.
+
 ## 2. Stack e requisitos técnicos
 
 | Camada               | Escolha                                                                 | Observação                                         |
@@ -229,7 +233,7 @@ limpeza automática da Fase 6; `true` só para caches que os apps recriam sozinh
 | crash-dumps    | system   | `%LOCALAPPDATA%\CrashDumps`                                                                                          | ✔      |                                                                                                                        |
 | wer            | system   | `%LOCALAPPDATA%\Microsoft\Windows\WER`                                                                               | ✔      |                                                                                                                        |
 | thumbcache     | system   | `%LOCALAPPDATA%\Microsoft\Windows\Explorer\thumbcache_*.db`                                                          | ✘      | mode: Files                                                                                                            |
-| shader-cache   | system   | D3DSCache, NVIDIA\DXCache, NVIDIA\GLCache, AMD\DxCache                                                               | ✔      |                                                                                                                        |
+| shader-cache   | system   | D3DSCache, NVIDIA\DXCache, NVIDIA\GLCache, AMD\DxCache                                                               | ✘      | caution (ADR 0010): jogos travam enquanto os shaders recompilam                                                        |
 | inet-cache     | system   | `%LOCALAPPDATA%\Microsoft\Windows\INetCache`                                                                         | ✔      |                                                                                                                        |
 | recycle-bin    | system   | API SHEmptyRecycleBinW                                                                                               | ✘      | mode: RecycleBin; tamanho via SHQueryRecycleBinW                                                                       |
 | npm            | dev      | `%LOCALAPPDATA%\npm-cache\_cacache`, `\_npx`, `%APPDATA%\npm-cache\_cacache`                                         | ✔      |                                                                                                                        |
@@ -739,6 +743,39 @@ compartilhados, então rodar em paralelo daria conflito.
 - Versões para macOS e Linux.
 - Linha de comando (`purgo scan --json`).
 
+## 12. Módulo de jogos (depois da v0.1.0)
+
+Pesquisa, matriz de viabilidade, arquitetura e testes em `docs/gaming/discovery.md`; decisões na
+ADR 0009. Só começa depois da 7.5. Tese: dizer o que está segurando o jogo, provar com números e
+desfazer tudo depois. Regras que valem para todas as fases:
+
+- Nada toca o processo do jogo, seus filhos, anti-cheat, segurança, sistema, outros usuários ou
+  processos desconhecidos. Sem driver de kernel, sem injeção, sem overlay.
+- `tweaks/` é a única porta para alterar o sistema (guard de arquitetura estendido), sempre com
+  journal: intenção → aplicar → verificar → marcar; restauração em ordem inversa que preserva o
+  que o usuário mudou durante a sessão.
+- Preferir mudanças voláteis. Sessões automáticas aplicam só voláteis; persistentes pedem
+  confirmação sempre.
+- Selo de evidência (comprovado, depende do cenário, experimental, diagnóstico) só com resultado
+  do laboratório ABAB em `docs/gaming/evidence.md`.
+- Orçamento do próprio Purgo (discovery, seção 7) verificado por teste.
+
+| Fase                     | Entrega                                                                                                                                                                                                           |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| G0 — Spike (descartável) | ~1 semana: PresentMon sidecar e ETW com e sem admin/Performance Log Users, overhead, 5–8 jogos com anti-cheat, EcoQoS em Intel híbrido e Ryzen, overlay de energia, tamanho do instalador. Resultados viram ADRs. |
+| G1 — Fundação            | Supervisor, `probes/hardware` + `sampler`, `tweaks/` com journal (sem tweaks), guard estendido, settings `gaming`, scope `gaming` no commitlint, seletor de modo na barra lateral.                                |
+| G2 — Biblioteca/sessões  | Steam, Epic, Xbox, Riot e manual (depois Battle.net, EA, Ubisoft, GOG); watcher por polling; sessões com métricas do sistema.                                                                                     |
+| G3 — Check-up            | Advisor com regras (monitor abaixo da taxa máxima, jogo na iGPU, monitor na placa-mãe, bateria, XMP, HDD, disco cheio, Game Mode, HAGS, X3D, gravação em segundo plano).                                          |
+| G4 — Frames e relatório  | PresentMon, percentis por histograma, stutter, throttling, correlação de picos, relatório de sessão.                                                                                                              |
+| G5 — Tweaks voláteis     | EcoQoS/prioridade em concorrentes aprovados, preferência de GPU, perfis, plano + confirmação, "Restaurar tudo".                                                                                                   |
+| G6 — Rede diagnóstica    | Latência em sessão (gateway, provedor, público, servidor do jogo) com rótulos honestos, interface, Wi-Fi com correlação de varreduras, bufferbloat passivo.                                                       |
+| G7 — Tweaks persistentes | Modo de energia, gravação em segundo plano, restauração ao abrir e no desinstalador (`purgo --restore`).                                                                                                          |
+| G8 — Avançado            | Benchmark A/B, comparação de sessões, servidor do jogo via ETW, bufferbloat ativo sob demanda, traceroute, QoS de upload, Network Health Score, teste "um booster ajudaria?".                                     |
+
+Descartados (ADR 0009): DNS Benchmark, limitar download por app, alterar o adaptador de rede,
+temperatura da CPU, overlay in-game, prioridade/afinidade no jogo, limpeza de RAM, rede de rotas
+própria.
+
 ## Status
 
 | Fase                        | Estado            | Notas                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
@@ -751,3 +788,4 @@ compartilhados, então rodar em paralelo daria conflito.
 | 6 — Sistema e conveniência  | Não iniciada      |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | 7 — Qualidade e lançamento  | Não iniciada      |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | 8 — Refinamentos de UX      | Concluída         | Passos 8.1–8.8 commitados. App renomeado para Purgo (pastas de dados migram de LimpaWin na inicialização). Níveis de varredura na ADR 0008. Nada verificado ainda no app rodando além do visual (8.7).                                                                                                                                                                                                                                                                                                                          |
+| 12 — Módulo de jogos        | Planejada         | Discovery em `docs/gaming/discovery.md`, decisões na ADR 0009. Começa depois da 7.5, pelo spike G0.                                                                                                                                                                                                                                                                                                                                                                                                                             |
