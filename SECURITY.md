@@ -23,8 +23,8 @@ If you can, include:
 - The Purgo version and the Windows version
 - The category or screen you used
 - The affected path (you can redact your user name)
-- The relevant lines of `%LOCALAPPDATA%\Purgo\history.jsonl` and the latest log file in
-  `%LOCALAPPDATA%\Purgo\logs`
+- The relevant lines of `%LOCALAPPDATA%\Purgo\history.jsonl` (turn on the detailed log in
+  Settings to record the paths of each cleanup)
 
 We aim to acknowledge reports within 72 hours. Fixes for confirmed data-loss bugs ship as a
 priority patch release.

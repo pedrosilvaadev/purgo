@@ -58,8 +58,8 @@ Branch names: `feat/<short>`, `fix/<short>`, `docs/<short>`, `chore/<short>`.
 
 ## Adding a cleaning category
 
-Categories live in `src-tauri/src/categories/catalog.json`. The full guide will be
-[docs/categories.md](docs/categories.md). In short:
+Categories live in `src-tauri/src/categories/catalog.json`. The full guide, with every field,
+the path rules and an example, is [docs/categories.md](docs/categories.md). In short:
 
 1. Add an entry with `id`, `group`, `nameKey`, `paths`, `mode`, `defaultChecked`,
    `requiresAdmin`, `processNames`, `autoSafe` and `risk` (`safe`, `caution` or `advanced`; see
@@ -68,7 +68,18 @@ Categories live in `src-tauri/src/categories/catalog.json`. The full guide will 
    `src/i18n/en.json`.
 3. Only target caches or temporary data. Set `autoSafe: true` only if the app rebuilds the data
    by itself.
-4. Run `cargo test`. The test suite validates the catalog.
+4. Update the category count in `src-tauri/tests/categories.rs` and accept the new path
+   snapshot with `cargo insta review`.
+5. Run `cargo test`. The test suite validates the catalog.
+
+You can also propose a category with the
+[new category issue template](.github/ISSUE_TEMPLATE/category.yml).
+
+## Documentation
+
+- [docs/faq.md](docs/faq.md) answers user questions. Update it when visible behavior changes.
+- Record non-obvious decisions as an ADR in [docs/decisions](docs/decisions).
+- Docs are written in English and formatted with Prettier (`npx prettier --write <file>`).
 
 ## Definition of done
 
