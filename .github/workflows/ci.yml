@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -102,3 +103,49 @@ jobs:
 
       - name: Debug build
         run: pnpm tauri build --debug --no-bundle
+
+  e2e:
+    name: End-to-end (smart scan)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      TAURI_DRIVER_VERSION: 2.2.0
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          key: e2e
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # tauri-driver compiles from source (minutes), so keep the binary between runs.
+      - name: Cache tauri-driver
+        id: tauri-driver
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/tauri-driver.exe
+          key: tauri-driver-${{ runner.os }}-${{ env.TAURI_DRIVER_VERSION }}
+
+      - name: Install tauri-driver
+        if: steps.tauri-driver.outputs.cache-hit != 'true'
+        run: cargo install tauri-driver --locked --version ${{ env.TAURI_DRIVER_VERSION }}
+
+      # msedgedriver must match the WebView2 Runtime of the runner: e2e/support/msedgedriver.ts
+      # reads the runtime version from the registry and downloads the same driver version.
+      - name: Build the app
+        run: pnpm e2e:build
+
+      - name: Run the end-to-end tests
+        run: pnpm e2e

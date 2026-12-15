@@ -35,6 +35,11 @@ export default tseslint.config(
       "react/prop-types": "off",
     },
   },
+  {
+    // End-to-end tests run in Node (WebdriverIO), with their own tsconfig in e2e/.
+    files: ["e2e/**/*.ts"],
+    languageOptions: { globals: { ...globals.node, ...globals.mocha } },
+  },
   { ...jsxA11y.flatConfigs.recommended, files: ["src/**/*.tsx"] },
   {
     ...i18next.configs["flat/recommended"],

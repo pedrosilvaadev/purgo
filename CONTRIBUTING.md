@@ -27,6 +27,23 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 ```
 
+## End-to-end tests
+
+`e2e/` drives the real app with WebdriverIO and
+[tauri-driver](https://v2.tauri.app/develop/tests/webdriver/). The test builds a fake Windows
+profile in a temporary folder, starts Purgo with `--dry-run` and the profile variables pointing
+there, and walks through scan, selection, confirmation and report. It never touches your own
+files, and it checks that every fake file is still there at the end.
+
+```powershell
+cargo install tauri-driver --locked   # once
+pnpm e2e:build                        # debug build of the app (rebuild after changing src or src-tauri)
+pnpm e2e
+```
+
+The matching `msedgedriver` is downloaded by the test for the version of your WebView2 Runtime.
+CI runs the same steps in the `e2e` job.
+
 ## Safety rules
 
 - Every deletion must go through `src-tauri/src/safety.rs`. CI fails if `std::fs::remove_*` or
