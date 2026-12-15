@@ -73,7 +73,7 @@ impl Fixture {
             &env.app_data,
             &env.temp,
             &env.windir.join("Temp"),
-            &env.windir.join(r"SoftwareDistributionDownload"),
+            &env.windir.join(r"SoftwareDistribution\Download"),
         ] {
             fs::create_dir_all(dir).unwrap();
         }
