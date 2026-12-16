@@ -32,6 +32,8 @@ export async function ensureMsEdgeDriver(cacheRoot: string): Promise<string> {
   const version = webView2Version();
   const major = version.split(".")[0] ?? version;
   const cacheDir = path.join(cacheRoot, version);
+  // Printed so a CI failure shows which runtime and driver were paired.
+  console.log(`WebView2 Runtime ${version}`);
   try {
     return await download(version, cacheDir);
   } catch (error) {

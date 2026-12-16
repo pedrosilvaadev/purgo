@@ -38,10 +38,9 @@ export function createFakeProfile(): FakeProfile {
   const localAppData = path.join(userProfile, "AppData", "Local");
   const appData = path.join(userProfile, "AppData", "Roaming");
   const temp = path.join(localAppData, "Temp");
-  const windir = path.join(root, "Windows");
   // Outside LOCALAPPDATA so the scan never sees WebView2's own cache.
   const webviewData = path.join(root, "webview2");
-  for (const dir of [userProfile, localAppData, appData, temp, windir, webviewData]) {
+  for (const dir of [userProfile, localAppData, appData, temp, webviewData]) {
     fs.mkdirSync(dir, { recursive: true });
   }
 
@@ -90,8 +89,9 @@ export function createFakeProfile(): FakeProfile {
       APPDATA: appData,
       TEMP: temp,
       TMP: temp,
-      // Only WINDIR: the Windows loader keeps using SystemRoot, so the app still starts.
-      WINDIR: windir,
+      // WINDIR is left alone. WebView2 did not start on the CI runner while it was redirected (a
+      // suspected cause, not a proven one), and the only categories under it (windows-temp,
+      // windows-update) are advanced, so the simple scan never reads them.
       WEBVIEW2_USER_DATA_FOLDER: webviewData,
     },
   };
